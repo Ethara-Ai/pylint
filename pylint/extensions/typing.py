@@ -180,34 +180,14 @@ class TypingChecker(BaseChecker):
         self._consider_using_alias_msgs: list[DeprecatedTypingAliasMsg] = []
 
     def open(self) -> None:
-        py_version = self.linter.config.py_version
-        self._py37_plus = py_version >= (3, 7)
-        self._py39_plus = py_version >= (3, 9)
-        self._py310_plus = py_version >= (3, 10)
-        self._py313_plus = py_version >= (3, 13)
-        self._py314_plus = py_version >= (3, 14)
-        self._postponed_evaluation_enabled = False
-
-        self._should_check_typing_alias = self._py39_plus or (
-            self._py37_plus and self.linter.config.runtime_typing is False
-        )
-        self._should_check_alternative_union_syntax = self._py310_plus or (
-            self._py37_plus and self.linter.config.runtime_typing is False
-        )
-
-        self._should_check_noreturn = py_version < (3, 7, 2)
-        self._should_check_callable = py_version < (3, 9, 2)
+        pass
 
     def visit_module(self, node: nodes.Module) -> None:
-        self._postponed_evaluation_enabled = (
-            self._py314_plus or is_postponed_evaluation_enabled(node)
-        )
+        pass
 
     def _msg_postponed_eval_hint(self, node: nodes.NodeNG) -> str:
         """Message hint if postponed evaluation isn't enabled."""
-        if self._py310_plus or "annotations" in node.root().future_imports:
-            return ""
-        return ". Add 'from __future__ import annotations' as well"
+        pass
 
     @only_required_for_messages(
         "deprecated-typing-alias",
@@ -217,14 +197,7 @@ class TypingChecker(BaseChecker):
         "broken-collections-callable",
     )
     def visit_name(self, node: nodes.Name) -> None:
-        if self._should_check_typing_alias and node.name in ALIAS_NAMES:
-            self._check_for_typing_alias(node)
-        if self._should_check_alternative_union_syntax and node.name in UNION_NAMES:
-            self._check_for_alternative_union_syntax(node, node.name)
-        if self._should_check_noreturn and node.name == "NoReturn":
-            self._check_broken_noreturn(node)
-        if self._should_check_callable and node.name == "Callable":
-            self._check_broken_callable(node)
+        pass
 
     @only_required_for_messages(
         "deprecated-typing-alias",
@@ -234,115 +207,38 @@ class TypingChecker(BaseChecker):
         "broken-collections-callable",
     )
     def visit_attribute(self, node: nodes.Attribute) -> None:
-        if self._should_check_typing_alias and node.attrname in ALIAS_NAMES:
-            self._check_for_typing_alias(node)
-        if self._should_check_alternative_union_syntax and node.attrname in UNION_NAMES:
-            self._check_for_alternative_union_syntax(node, node.attrname)
-        if self._should_check_noreturn and node.attrname == "NoReturn":
-            self._check_broken_noreturn(node)
-        if self._should_check_callable and node.attrname == "Callable":
-            self._check_broken_callable(node)
+        pass
 
     @only_required_for_messages("redundant-typehint-argument")
     def visit_annassign(self, node: nodes.AnnAssign) -> None:
-        annotation = node.annotation
-        if self._is_deprecated_union_annotation(annotation, "Optional"):
-            if self._is_optional_none_annotation(annotation):
-                self.add_message(
-                    "redundant-typehint-argument",
-                    node=annotation,
-                    args="None",
-                    confidence=HIGH,
-                )
-            return
-        if self._is_deprecated_union_annotation(annotation, "Union") and isinstance(
-            annotation.slice, nodes.Tuple
-        ):
-            types = annotation.slice.elts
-        elif self._is_binop_union_annotation(annotation):
-            types = self._parse_binops_typehints(annotation)
-        else:
-            return
-
-        self._check_union_types(types, node)
+        pass
 
     @only_required_for_messages("unnecessary-default-type-args")
     def visit_subscript(self, node: nodes.Subscript) -> None:
-        inferred = safe_infer(node.value)
-        if (  # pylint: disable=too-many-boolean-expressions
-            isinstance(inferred, nodes.ClassDef)
-            and (
-                (
-                    inferred.qname() in {"typing.Generator", "typing.AsyncGenerator"}
-                    and self._py313_plus
-                )
-                or inferred.qname()
-                in {"_collections_abc.Generator", "_collections_abc.AsyncGenerator"}
-            )
-            and isinstance(node.slice, nodes.Tuple)
-            and all(
-                (isinstance(el, nodes.Const) and el.value is None)
-                for el in node.slice.elts[1:]
-            )
-        ):
-            suggested_str = (
-                f"{node.value.as_string()}[{node.slice.elts[0].as_string()}]"
-            )
-            self.add_message(
-                "unnecessary-default-type-args",
-                args=(node.as_string(), suggested_str),
-                node=node,
-                confidence=HIGH,
-            )
+        pass
 
     @staticmethod
     def _is_deprecated_union_annotation(
         annotation: nodes.NodeNG, union_name: str
     ) -> TypeGuard[nodes.Subscript]:
-        match annotation:
-            case nodes.Subscript(value=nodes.Name(name=name)):
-                return name == union_name  # type: ignore[no-any-return]
-        return False
+        pass
 
     def _is_binop_union_annotation(self, annotation: nodes.NodeNG) -> bool:
-        return self._should_check_alternative_union_syntax and isinstance(
-            annotation, nodes.BinOp
-        )
+        pass
 
     @staticmethod
     def _is_optional_none_annotation(annotation: nodes.Subscript) -> bool:
-        return (
-            isinstance(annotation.slice, nodes.Const) and annotation.slice.value is None
-        )
+        pass
 
     def _parse_binops_typehints(
         self, binop_node: nodes.BinOp, typehints_list: list[nodes.NodeNG] | None = None
     ) -> list[nodes.NodeNG]:
-        typehints_list = typehints_list or []
-        if isinstance(binop_node.left, nodes.BinOp):
-            typehints_list.extend(
-                self._parse_binops_typehints(binop_node.left, typehints_list)
-            )
-        else:
-            typehints_list.append(binop_node.left)
-        typehints_list.append(binop_node.right)
-        return typehints_list
+        pass
 
     def _check_union_types(
         self, types: list[nodes.NodeNG], annotation: nodes.NodeNG
     ) -> None:
-        types_set = set()
-        for typehint in types:
-            typehint_str = typehint.as_string()
-            if typehint_str in types_set:
-                self.add_message(
-                    "redundant-typehint-argument",
-                    node=annotation,
-                    args=(typehint_str),
-                    confidence=HIGH,
-                )
-            else:
-                types_set.add(typehint_str)
+        pass
 
     def _check_for_alternative_union_syntax(
         self,
@@ -356,26 +252,7 @@ class TypingChecker(BaseChecker):
         - OR: Python 3.7+ with postponed evaluation in
               a type annotation context
         """
-        inferred = safe_infer(node)
-        if not (
-            (
-                isinstance(inferred, (nodes.FunctionDef, nodes.ClassDef))
-                and inferred.qname() in {"typing.Optional", "typing.Union"}
-            )
-            or (
-                isinstance(inferred, bases.Instance)
-                and inferred.qname() == "typing._SpecialForm"
-            )
-        ):
-            return
-        if not (self._py310_plus or is_node_in_type_annotation_context(node)):
-            return
-        self.add_message(
-            "consider-alternative-union-syntax",
-            node=node,
-            args=(name, self._msg_postponed_eval_hint(node)),
-            confidence=INFERENCE,
-        )
+        pass
 
     def _check_for_typing_alias(
         self,
@@ -392,42 +269,7 @@ class TypingChecker(BaseChecker):
             any name collisions, only ever used in a type annotation
             context, and can safely be replaced.
         """
-        inferred = safe_infer(node)
-        if not isinstance(inferred, nodes.ClassDef):
-            return
-        alias = DEPRECATED_TYPING_ALIASES.get(inferred.qname(), None)
-        if alias is None:
-            return
-
-        if self._py39_plus:
-            if inferred.qname() == "typing.Callable" and self._broken_callable_location(
-                node
-            ):
-                self._found_broken_callable_location = True
-            self._deprecated_typing_alias_msgs.append(
-                DeprecatedTypingAliasMsg(
-                    node,
-                    inferred.qname(),
-                    alias.name,
-                )
-            )
-            return
-
-        # For PY37+, check for type annotation context first
-        if not is_node_in_type_annotation_context(node) and isinstance(
-            node.parent, nodes.Subscript
-        ):
-            if alias.name_collision is True:
-                self._alias_name_collisions.add(inferred.qname())
-            return
-        self._consider_using_alias_msgs.append(
-            DeprecatedTypingAliasMsg(
-                node,
-                inferred.qname(),
-                alias.name,
-                isinstance(node.parent, nodes.Subscript),
-            )
-        )
+        pass
 
     @only_required_for_messages("consider-using-alias", "deprecated-typing-alias")
     def leave_module(self, node: nodes.Module) -> None:
@@ -436,122 +278,19 @@ class TypingChecker(BaseChecker):
 
         Make sure results are safe to recommend / collision free.
         """
-        if self._py39_plus:
-            for msg in self._deprecated_typing_alias_msgs:
-                if (
-                    self._found_broken_callable_location
-                    and msg.qname == "typing.Callable"
-                ):
-                    continue
-                self.add_message(
-                    "deprecated-typing-alias",
-                    node=msg.node,
-                    args=(msg.qname, msg.alias),
-                    confidence=INFERENCE,
-                )
-
-        elif self._py37_plus:
-            msg_future_import = self._msg_postponed_eval_hint(node)
-            for msg in self._consider_using_alias_msgs:
-                if msg.qname in self._alias_name_collisions:
-                    continue
-                self.add_message(
-                    "consider-using-alias",
-                    node=msg.node,
-                    args=(
-                        msg.qname,
-                        msg.alias,
-                        msg_future_import if msg.parent_subscript else "",
-                    ),
-                    confidence=INFERENCE,
-                )
-
-        # Clear all module cache variables
-        self._found_broken_callable_location = False
-        self._deprecated_typing_alias_msgs.clear()
-        self._alias_name_collisions.clear()
-        self._consider_using_alias_msgs.clear()
+        pass
 
     def _check_broken_noreturn(self, node: nodes.Name | nodes.Attribute) -> None:
         """Check for 'NoReturn' inside compound types."""
-        if not isinstance(node.parent, nodes.BaseContainer):
-            # NoReturn not part of a Union or Callable type
-            return
-
-        if in_type_checking_block(node) or (
-            self._postponed_evaluation_enabled
-            and is_node_in_type_annotation_context(node)
-        ):
-            return
-
-        for inferred in node.infer():
-            # To deal with typing_extensions, don't use safe_infer
-            if (
-                (
-                    isinstance(inferred, (nodes.FunctionDef, nodes.ClassDef))
-                    and inferred.qname() in TYPING_NORETURN
-                )
-                # In Python 3.7 - 3.8, NoReturn is alias of '_SpecialForm'
-                or (
-                    isinstance(inferred, bases.BaseInstance)
-                    and isinstance(inferred._proxied, nodes.ClassDef)
-                    and inferred._proxied.qname() == "typing._SpecialForm"
-                )
-            ):
-                self.add_message("broken-noreturn", node=node, confidence=INFERENCE)
-                break
+        pass
 
     def _check_broken_callable(self, node: nodes.Name | nodes.Attribute) -> None:
         """Check for 'collections.abc.Callable' inside Optional and Union."""
-        inferred = safe_infer(node)
-        if not (
-            isinstance(inferred, nodes.ClassDef)
-            and inferred.qname() == "_collections_abc.Callable"
-            and self._broken_callable_location(node)
-        ):
-            return
-
-        self.add_message("broken-collections-callable", node=node, confidence=INFERENCE)
+        pass
 
     def _broken_callable_location(self, node: nodes.Name | nodes.Attribute) -> bool:
         """Check if node would be a broken location for collections.abc.Callable."""
-        if in_type_checking_block(node) or (
-            self._postponed_evaluation_enabled
-            and is_node_in_type_annotation_context(node)
-        ):
-            return False
-
-        # Check first Callable arg is a list of arguments -> Callable[[int], None]
-        match node.parent:
-            case nodes.Subscript(slice=nodes.Tuple(elts=[nodes.List(), _])):
-                pass
-            case _:
-                return False
-
-        # Check nested inside Optional or Union
-        parent_subscript = node.parent.parent
-        if isinstance(parent_subscript, nodes.BaseContainer):
-            parent_subscript = parent_subscript.parent
-        if not (
-            isinstance(parent_subscript, nodes.Subscript)
-            and isinstance(parent_subscript.value, (nodes.Name, nodes.Attribute))
-        ):
-            return False
-
-        inferred_parent = safe_infer(parent_subscript.value)
-        if not (
-            (
-                isinstance(inferred_parent, (nodes.FunctionDef, nodes.ClassDef))
-                and inferred_parent.qname() in {"typing.Optional", "typing.Union"}
-            )
-            or (
-                isinstance(inferred_parent, bases.Instance)
-                and inferred_parent.qname() == "typing._SpecialForm"
-            )
-        ):
-            return False
-
-        return True
+        pass
 
 
 def register(linter: PyLinter) -> None:

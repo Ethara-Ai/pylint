@@ -58,41 +58,18 @@ class PathGraphingAstVisitor(Mccabe_PathGraphingAstVisitor):  # type: ignore[mis
         self.graph: PathGraph | None = None
 
     def default(self, node: nodes.NodeNG, *args: Any) -> None:
-        for child in node.get_children():
-            self.dispatch(child, *args)
+        pass
 
     def dispatch(self, node: nodes.NodeNG, *args: Any) -> Any:
-        self.node = node
-        klass = node.__class__
-        meth = self._cache.get(klass)
-        if meth is None:
-            class_name = klass.__name__
-            meth = getattr(self.visitor, "visit" + class_name, self.default)
-            self._cache[klass] = meth
-        return meth(node, *args)
+        pass
 
     def visitFunctionDef(self, node: nodes.FunctionDef) -> None:
-        if self.graph is not None:
-            # closure
-            pathnode = self._append_node(node)
-            self.tail = pathnode
-            self.dispatch_list(node.body)
-            bottom = f"{self._bottom_counter}"
-            self._bottom_counter += 1
-            self.graph.connect(self.tail, bottom)
-            self.graph.connect(node, bottom)
-            self.tail = bottom
-        else:
-            self.graph = PathGraph(node)
-            self.tail = node
-            self.dispatch_list(node.body)
-            self.graphs[f"{self.classname}{node.name}"] = self.graph
-            self.reset()
+        pass
 
     visitAsyncFunctionDef = visitFunctionDef
 
     def visitSimpleStatement(self, node: _StatementNodes) -> None:
-        self._append_node(node)
+        pass
 
     visitAssert = visitAssign = visitAugAssign = visitDelete = visitRaise = (
         visitYield
@@ -101,20 +78,15 @@ class PathGraphingAstVisitor(Mccabe_PathGraphingAstVisitor):  # type: ignore[mis
     ) = visitGlobal = visitReturn = visitExpr = visitAwait = visitSimpleStatement
 
     def visitWith(self, node: nodes.With) -> None:
-        self._append_node(node)
-        self.dispatch_list(node.body)
+        pass
 
     visitAsyncWith = visitWith
 
     def visitMatch(self, node: nodes.Match) -> None:
-        self._subgraph(node, f"match_{id(node)}", node.cases)
+        pass
 
     def _append_node(self, node: _AppendableNodeT) -> _AppendableNodeT | None:
-        if not (self.tail and self.graph):
-            return None
-        self.graph.connect(self.tail, node)
-        self.tail = node
-        return node
+        pass
 
     def _subgraph(
         self,
@@ -123,15 +95,7 @@ class PathGraphingAstVisitor(Mccabe_PathGraphingAstVisitor):  # type: ignore[mis
         extra_blocks: Sequence[nodes.ExceptHandler | nodes.MatchCase] = (),
     ) -> None:
         """Create the subgraphs representing any `if`, `for` or `match` statements."""
-        if self.graph is None:
-            # global loop
-            self.graph = PathGraph(node)
-            self._subgraph_parse(node, node, extra_blocks)
-            self.graphs[f"{self.classname}{name}"] = self.graph
-            self.reset()
-        else:
-            self._append_node(node)
-            self._subgraph_parse(node, node, extra_blocks)
+        pass
 
     def _subgraph_parse(
         self,
@@ -142,35 +106,7 @@ class PathGraphingAstVisitor(Mccabe_PathGraphingAstVisitor):  # type: ignore[mis
         """Parse `match`/`case` blocks, or the body and `else` block of `if`/`for`
         statements.
         """
-        loose_ends = []
-        if isinstance(node, nodes.Match):
-            for case in extra_blocks:
-                if isinstance(case, nodes.MatchCase):
-                    self.tail = node
-                    self.dispatch_list(case.body)
-                    loose_ends.append(self.tail)
-            loose_ends.append(node)
-        else:
-            self.tail = node
-            self.dispatch_list(node.body)
-            loose_ends.append(self.tail)
-            for extra in extra_blocks:
-                self.tail = node
-                self.dispatch_list(extra.body)
-                loose_ends.append(self.tail)
-            if node.orelse:
-                self.tail = node
-                self.dispatch_list(node.orelse)
-                loose_ends.append(self.tail)
-            else:
-                loose_ends.append(node)
-
-        if node and self.graph:
-            bottom = f"{self._bottom_counter}"
-            self._bottom_counter += 1
-            for end in loose_ends:
-                self.graph.connect(end, bottom)
-            self.tail = bottom
+        pass
 
 
 class McCabeMethodChecker(checkers.BaseChecker):
@@ -205,21 +141,7 @@ class McCabeMethodChecker(checkers.BaseChecker):
         """Visit an nodes.Module node to check too complex rating and
         add message if is greater than max_complexity stored from options.
         """
-        visitor = PathGraphingAstVisitor()
-        for child in node.body:
-            visitor.preorder(child, visitor)
-        for graph in visitor.graphs.values():
-            complexity = graph.complexity()
-            node = graph.root
-            if hasattr(node, "name"):
-                node_name = f"'{node.name}'"
-            else:
-                node_name = f"This '{node.__class__.__name__.lower()}'"
-            if complexity <= self.linter.config.max_complexity:
-                continue
-            self.add_message(
-                "too-complex", node=node, confidence=HIGH, args=(node_name, complexity)
-            )
+        pass
 
 
 def register(linter: PyLinter) -> None:

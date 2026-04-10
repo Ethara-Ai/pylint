@@ -32,30 +32,7 @@ def _worker_initialize(
     :param linter: A linter-class (PyLinter) instance pickled with dill
     :param extra_packages_paths: Extra entries to be added to `sys.path`
     """
-    if extra_packages_paths:
-        _augment_sys_path(extra_packages_paths)
-
-    global _worker_linter  # pylint: disable=global-statement
-    import dill  # pylint: disable=import-outside-toplevel
-
-    _worker_linter = dill.loads(linter)
-    assert _worker_linter
-
-    # On the worker process side the messages are just collected and passed back to
-    # parent process as _worker_check_file function's return value
-    _worker_linter.set_reporter(reporters.CollectingReporter())
-    _worker_linter.open()
-
-    # Re-register dynamic plugins, since the pool does not have access to the
-    # astroid module that existed when the linter was pickled.
-    # Freeze register new messages to prevent overwriting enabled and disabled messaged
-    # during dynamic plugin re-load.
-    _worker_linter._freeze_register_msgs = True
-    _worker_linter._deregister_checkers(
-        _worker_linter._registered_dynamic_plugin_checkers
-    )
-    _worker_linter.load_plugin_modules(_worker_linter._dynamic_plugins, force=True)
-    _worker_linter.load_plugin_configuration()
+    pass
 
 
 def _worker_check_single_file(
@@ -70,30 +47,7 @@ def _worker_check_single_file(
     int,
     defaultdict[str, list[Any]],
 ]:
-    import multiprocessing  # pylint: disable=import-outside-toplevel
-
-    if not _worker_linter:
-        raise RuntimeError("Worker linter not yet initialised")
-    _worker_linter.open()
-    _worker_linter.check_single_file_item(file_item)
-    mapreduce_data = defaultdict(list)
-    for checker in _worker_linter.get_checkers():
-        data = checker.get_map_data()
-        if data is not None:
-            mapreduce_data[checker.name].append(data)
-    msgs = _worker_linter.reporter.messages
-    assert isinstance(_worker_linter.reporter, reporters.CollectingReporter)
-    _worker_linter.reporter.reset()
-    return (
-        id(multiprocessing.current_process()),
-        _worker_linter.current_name,
-        file_item.filepath,
-        _worker_linter.file_state.base_name,
-        msgs,
-        _worker_linter.stats,
-        _worker_linter.msg_status,
-        mapreduce_data,
-    )
+    pass
 
 
 def _merge_mapreduce_data(

@@ -191,127 +191,59 @@ class LinterStats:
         ],
     ) -> int:
         """Get a bad names node count."""
-        if node_name == "class":
-            return self.bad_names.get("klass", 0)
-        return self.bad_names.get(node_name, 0)
+        pass
 
     def increase_bad_name(self, node_name: str, increase: int) -> None:
         """Increase a bad names node count."""
-        if node_name not in {
-            "argument",
-            "attr",
-            "class",
-            "class_attribute",
-            "class_const",
-            "const",
-            "inlinevar",
-            "function",
-            "method",
-            "module",
-            "variable",
-            "typevar",
-            "paramspec",
-            "typevartuple",
-            "typealias",
-        }:
-            raise ValueError("Node type not part of the bad_names stat")
-
-        node_name = cast(
-            Literal[
-                "argument",
-                "attr",
-                "class",
-                "class_attribute",
-                "class_const",
-                "const",
-                "inlinevar",
-                "function",
-                "method",
-                "module",
-                "variable",
-                "typevar",
-                "paramspec",
-                "typevartuple",
-                "typealias",
-            ],
-            node_name,
-        )
-        if node_name == "class":
-            self.bad_names["klass"] += increase
-        else:
-            self.bad_names[node_name] += increase
+        pass
 
     def reset_bad_names(self) -> None:
         """Resets the bad_names attribute."""
-        self.bad_names = BadNames(
-            argument=0,
-            attr=0,
-            klass=0,
-            class_attribute=0,
-            class_const=0,
-            const=0,
-            inlinevar=0,
-            function=0,
-            method=0,
-            module=0,
-            variable=0,
-            typevar=0,
-            paramspec=0,
-            typevartuple=0,
-            typealias=0,
-        )
+        pass
 
     def get_code_count(
         self, type_name: Literal["code", "comment", "docstring", "empty", "total"]
     ) -> int:
         """Get a code type count."""
-        return self.code_type_count.get(type_name, 0)
+        pass
 
     def reset_code_count(self) -> None:
         """Resets the code_type_count attribute."""
-        self.code_type_count = CodeTypeCount(
-            code=0, comment=0, docstring=0, empty=0, total=0
-        )
+        pass
 
     def reset_duplicated_lines(self) -> None:
         """Resets the duplicated_lines attribute."""
-        self.duplicated_lines = DuplicatedLines(
-            nb_duplicated_lines=0, percent_duplicated_lines=0.0
-        )
+        pass
 
     def get_node_count(
         self, node_name: Literal["function", "class", "method", "module"]
     ) -> int:
         """Get a node count while handling some extra conditions."""
-        if node_name == "class":
-            return self.node_count.get("klass", 0)
-        return self.node_count.get(node_name, 0)
+        pass
 
     def reset_node_count(self) -> None:
         """Resets the node count attribute."""
-        self.node_count = NodeCount(function=0, klass=0, method=0, module=0)
+        pass
 
     def get_undocumented(
         self, node_name: Literal["function", "class", "method", "module"]
     ) -> float:
         """Get a undocumented node count."""
-        if node_name == "class":
-            return self.undocumented["klass"]
-        return self.undocumented[node_name]
+        pass
 
     def reset_undocumented(self) -> None:
         """Resets the undocumented attribute."""
-        self.undocumented = UndocumentedNodes(function=0, klass=0, method=0, module=0)
+        pass
 
     def get_global_message_count(self, type_name: str) -> int:
         """Get a global message count."""
-        return getattr(self, type_name, 0)
+        pass
 
     def get_module_message_count(
         self, modname: str, type_name: MessageTypesFullName
     ) -> int:
         """Get a module message count."""
-        return self.by_module[modname].get(type_name, 0)
+        pass
 
     def increase_single_message_count(self, type_name: str, increase: int) -> None:
         """Increase the message type count of an individual message type."""
@@ -327,12 +259,7 @@ class LinterStats:
 
     def reset_message_count(self) -> None:
         """Resets the message type count of the stats object."""
-        self.convention = 0
-        self.error = 0
-        self.fatal = 0
-        self.info = 0
-        self.refactor = 0
-        self.warning = 0
+        pass
 
 
 def merge_stats(stats: list[LinterStats]) -> LinterStats:

@@ -91,7 +91,7 @@ class DeprecatedMixin(BaseChecker):
     @utils.only_required_for_messages("deprecated-attribute")
     def visit_attribute(self, node: nodes.Attribute) -> None:
         """Called when an `Attribute` node is visited."""
-        self.check_deprecated_attribute(node)
+        pass
 
     @utils.only_required_for_messages(
         "deprecated-method",
@@ -101,19 +101,7 @@ class DeprecatedMixin(BaseChecker):
     )
     def visit_call(self, node: nodes.Call) -> None:
         """Called when a :class:`nodes.Call` node is visited."""
-        self.check_deprecated_class_in_call(node)
-        for inferred in infer_all(node.func):
-            # Calling entry point for deprecation check logic.
-            self.check_deprecated_method(node, inferred)
-
-            if (
-                isinstance(inferred, nodes.FunctionDef)
-                and inferred.qname() == "builtins.__import__"
-                and len(node.args) == 1
-                and (mod_path_node := utils.safe_infer(node.args[0]))
-                and isinstance(mod_path_node, nodes.Const)
-            ):
-                self.check_deprecated_module(node, mod_path_node.value)
+        pass
 
     @utils.only_required_for_messages(
         "deprecated-module",
@@ -121,12 +109,7 @@ class DeprecatedMixin(BaseChecker):
     )
     def visit_import(self, node: nodes.Import) -> None:
         """Triggered when an import statement is seen."""
-        for name in (name for name, _ in node.names):
-            self.check_deprecated_module(node, name)
-            if "." in name:
-                # Checking deprecation for import module with class
-                mod_name, class_name = name.split(".", 1)
-                self.check_deprecated_class(node, mod_name, (class_name,))
+        pass
 
     def deprecated_decorators(self) -> Iterable[str]:
         """Callback returning the deprecated decorators.
@@ -134,32 +117,17 @@ class DeprecatedMixin(BaseChecker):
         Returns:
             collections.abc.Container of deprecated decorator names.
         """
-        return ()
+        pass
 
     @utils.only_required_for_messages("deprecated-decorator")
     def visit_decorators(self, node: nodes.Decorators) -> None:
         """Triggered when a decorator statement is seen."""
-        children = list(node.get_children())
-        if not children:
-            return
-        if isinstance(children[0], nodes.Call):
-            inferred = safe_infer(children[0].func)
-        else:
-            inferred = safe_infer(children[0])
-        if not isinstance(inferred, (nodes.ClassDef, nodes.FunctionDef)):
-            return
-        qname = inferred.qname()
-        if qname in self.deprecated_decorators():
-            self.add_message("deprecated-decorator", node=node, args=qname)
+        pass
 
     @utils.only_required_for_messages("deprecated-module", "deprecated-class")
     def visit_importfrom(self, node: nodes.ImportFrom) -> None:
         """Triggered when a from statement is seen."""
-        basename = get_import_name(node, node.modname)
-        assert basename is not None, "Module name should not be None"
-        self.check_deprecated_module(node, basename)
-        class_names = (name for name, _ in node.names)
-        self.check_deprecated_class(node, basename, class_names)
+        pass
 
     def deprecated_methods(self) -> Container[str]:
         """Callback returning the deprecated methods/functions.
@@ -167,7 +135,7 @@ class DeprecatedMixin(BaseChecker):
         Returns:
             collections.abc.Container of deprecated function/method names.
         """
-        return ()
+        pass
 
     def deprecated_arguments(self, method: str) -> Iterable[tuple[int | None, str]]:
         """Callback returning the deprecated arguments of method/function.
@@ -192,8 +160,7 @@ class DeprecatedMixin(BaseChecker):
             .. code-block:: python
                 ((1, 'arg2'), (3, 'arg4'))
         """
-        # pylint: disable=unused-argument
-        return ()
+        pass
 
     def deprecated_modules(self) -> Iterable[str]:
         """Callback returning the deprecated modules.
@@ -201,7 +168,7 @@ class DeprecatedMixin(BaseChecker):
         Returns:
             collections.abc.Container of deprecated module names.
         """
-        return ()
+        pass
 
     def deprecated_classes(self, module: str) -> Iterable[str]:
         """Callback returning the deprecated classes of module.
@@ -212,83 +179,33 @@ class DeprecatedMixin(BaseChecker):
         Returns:
             collections.abc.Container of deprecated class names.
         """
-        # pylint: disable=unused-argument
-        return ()
+        pass
 
     def deprecated_attributes(self) -> Iterable[str]:
         """Callback returning the deprecated attributes."""
-        return ()
+        pass
 
     def check_deprecated_attribute(self, node: nodes.Attribute) -> None:
         """Checks if the attribute is deprecated."""
-        inferred_expr = safe_infer(node.expr)
-        if not isinstance(inferred_expr, (nodes.ClassDef, Instance, nodes.Module)):
-            return
-        attribute_qname = ".".join((inferred_expr.qname(), node.attrname))
-        for deprecated_name in self.deprecated_attributes():
-            if attribute_qname == deprecated_name:
-                self.add_message(
-                    "deprecated-attribute",
-                    node=node,
-                    args=(attribute_qname,),
-                    confidence=INFERENCE,
-                )
+        pass
 
     def check_deprecated_module(self, node: nodes.Import, mod_path: str | None) -> None:
         """Checks if the module is deprecated."""
-        for mod_name in self.deprecated_modules():
-            if mod_path == mod_name or (
-                mod_path and mod_path.startswith(mod_name + ".")
-            ):
-                self.add_message("deprecated-module", node=node, args=mod_path)
+        pass
 
     def check_deprecated_method(self, node: nodes.Call, inferred: nodes.NodeNG) -> None:
         """Executes the checker for the given node.
 
         This method should be called from the checker implementing this mixin.
         """
-        # Reject nodes which aren't of interest to us.
-        if not isinstance(inferred, ACCEPTABLE_NODES):
-            return
-
-        match node.func:
-            case nodes.Attribute(attrname=func_name) | nodes.Name(name=func_name):
-                pass
-            case _:
-                # Not interested in other nodes.
-                return
-
-        qnames = {inferred.qname(), func_name}
-        if any(name in self.deprecated_methods() for name in qnames):
-            self.add_message("deprecated-method", node=node, args=(func_name,))
-            return
-        num_of_args = len(node.args)
-        kwargs = {kw.arg for kw in node.keywords} if node.keywords else {}
-        deprecated_arguments = (self.deprecated_arguments(qn) for qn in qnames)
-        for position, arg_name in chain(*deprecated_arguments):
-            if arg_name in kwargs:
-                # function was called with deprecated argument as keyword argument
-                self.add_message(
-                    "deprecated-argument", node=node, args=(arg_name, func_name)
-                )
-            elif position is not None and position < num_of_args:
-                # function was called with deprecated argument as positional argument
-                self.add_message(
-                    "deprecated-argument", node=node, args=(arg_name, func_name)
-                )
+        pass
 
     def check_deprecated_class(
         self, node: nodes.NodeNG, mod_name: str, class_names: Iterable[str]
     ) -> None:
         """Checks if the class is deprecated."""
-        for class_name in class_names:
-            if class_name in self.deprecated_classes(mod_name):
-                self.add_message(
-                    "deprecated-class", node=node, args=(class_name, mod_name)
-                )
+        pass
 
     def check_deprecated_class_in_call(self, node: nodes.Call) -> None:
         """Checks if call the deprecated class."""
-        match node.func:
-            case nodes.Attribute(expr=nodes.Name(name=mod_name), attrname=class_name):
-                self.check_deprecated_class(node, mod_name, (class_name,))
+        pass

@@ -32,16 +32,7 @@ def _get_break_loop_node(break_node: nodes.Break) -> nodes.For | nodes.While | N
     Returns:
         nodes.For or nodes.While: the loop node holding the break node.
     """
-    loop_nodes = (nodes.For, nodes.While)
-    parent = break_node.parent
-    while not isinstance(parent, loop_nodes) or break_node in getattr(
-        parent, "orelse", []
-    ):
-        break_node = parent
-        parent = parent.parent
-        if parent is None:
-            break
-    return parent
+    pass
 
 
 def _loop_exits_early(loop: nodes.For | nodes.While) -> bool:
@@ -53,18 +44,7 @@ def _loop_exits_early(loop: nodes.For | nodes.While) -> bool:
     Returns:
         bool: True if the loop may end with a break statement, False otherwise.
     """
-    loop_nodes = (nodes.For, nodes.While)
-    definition_nodes = (nodes.FunctionDef, nodes.ClassDef)
-    inner_loop_nodes: list[nodes.For | nodes.While] = [
-        _node
-        for _node in loop.nodes_of_class(loop_nodes, skip_klass=definition_nodes)
-        if _node != loop
-    ]
-    return any(
-        _node
-        for _node in loop.nodes_of_class(nodes.Break, skip_klass=definition_nodes)
-        if _get_break_loop_node(_node) not in inner_loop_nodes
-    )
+    pass
 
 
 def _has_abstract_methods(node: nodes.ClassDef) -> bool:
@@ -73,7 +53,7 @@ def _has_abstract_methods(node: nodes.ClassDef) -> bool:
     The methods should be made abstract by decorating them
     with `abc` decorators.
     """
-    return len(utils.unimplemented_abstract_methods(node)) > 0
+    pass
 
 
 def redefined_by_decorator(node: nodes.FunctionDef) -> bool:
@@ -85,14 +65,7 @@ def redefined_by_decorator(node: nodes.FunctionDef) -> bool:
         @x.setter
         def x(self, value): self._x = value
     """
-    if node.decorators:
-        for decorator in node.decorators.nodes:
-            if (
-                isinstance(decorator, nodes.Attribute)
-                and getattr(decorator.expr, "name", None) == node.name
-            ):
-                return True
-    return False
+    pass
 
 
 def _extract_register_target(dec: nodes.NodeNG) -> nodes.NodeNG | None:
@@ -100,16 +73,7 @@ def _extract_register_target(dec: nodes.NodeNG) -> nodes.NodeNG | None:
     If decorator `dec` looks like `@func.register(...)` or `@func.register`,
     return the `func` target node (Name or Attribute). Otherwise return None.
     """
-    if isinstance(dec, nodes.Call):
-        func_part = dec.func
-        if isinstance(func_part, nodes.Attribute) and func_part.attrname == "register":
-            return func_part.expr
-        return None
-
-    if isinstance(dec, nodes.Attribute) and dec.attrname == "register":
-        return dec.expr
-
-    return None
+    pass
 
 
 def _inferred_has_singledispatchmethod(target: nodes.NodeNG) -> bool:
@@ -117,22 +81,7 @@ def _inferred_has_singledispatchmethod(target: nodes.NodeNG) -> bool:
     Infer `target` and return True if the inferred object has a
     @singledispatchmethod decorator.
     """
-    inferred = utils.safe_infer(target)
-    if not inferred:
-        return False
-
-    if isinstance(inferred, (nodes.FunctionDef, nodes.AsyncFunctionDef)):
-        decorators = inferred.decorators
-        if isinstance(decorators, nodes.Decorators):
-            for dec in decorators.nodes:
-                inferred_dec = utils.safe_infer(dec)
-                if (
-                    inferred_dec
-                    and inferred_dec.qname() == "functools.singledispatchmethod"
-                ):
-                    return True
-
-    return False
+    pass
 
 
 def _is_singledispatchmethod_registration(node: nodes.FunctionDef) -> bool:
@@ -145,19 +94,7 @@ def _is_singledispatchmethod_registration(node: nodes.FunctionDef) -> bool:
     where `func` is a singledispatchmethod (i.e. its base was decorated
     with @singledispatchmethod).
     """
-    decorators = node.decorators
-    if not decorators:
-        return False
-
-    for dec in decorators.nodes:
-        target = _extract_register_target(dec)
-        if target is None:
-            continue
-
-        if _inferred_has_singledispatchmethod(target):
-            return True
-
-    return False
+    pass
 
 
 class BasicErrorChecker(_BasicChecker):
@@ -278,48 +215,21 @@ class BasicErrorChecker(_BasicChecker):
 
     @utils.only_required_for_messages("function-redefined")
     def visit_classdef(self, node: nodes.ClassDef) -> None:
-        self._check_redefinition("class", node)
+        pass
 
     def _too_many_starred_for_tuple(self, assign_tuple: nodes.Tuple) -> bool:
-        starred_count = 0
-        for elem in assign_tuple.itered():
-            match elem:
-                case nodes.Tuple():
-                    return self._too_many_starred_for_tuple(elem)
-                case nodes.Starred():
-                    starred_count += 1
-        return starred_count > 1
+        pass
 
     @utils.only_required_for_messages(
         "too-many-star-expressions", "invalid-star-assignment-target"
     )
     def visit_assign(self, node: nodes.Assign) -> None:
-        match assign_target := node.targets[0]:
-            case nodes.Starred():
-                # Check *a = b
-                self.add_message("invalid-star-assignment-target", node=node)
-            case nodes.Tuple():
-                # Check *a, *b = ...
-                if self._too_many_starred_for_tuple(assign_target):
-                    self.add_message("too-many-star-expressions", node=node)
+        pass
 
     @utils.only_required_for_messages("star-needs-assignment-target")
     def visit_starred(self, node: nodes.Starred) -> None:
         """Check that a Starred expression is used in an assignment target."""
-        if isinstance(node.parent, nodes.Call):
-            # f(*args) is converted to Call(args=[Starred]), so ignore
-            # them for this check.
-            return
-        if isinstance(node.parent, (nodes.List, nodes.Tuple, nodes.Set, nodes.Dict)):
-            # PEP 448 unpacking.
-            return
-
-        stmt = node.statement()
-        if not isinstance(stmt, nodes.Assign):
-            return
-
-        if stmt.value is node or stmt.value.parent_of(node):
-            self.add_message("star-needs-assignment-target", node=node)
+        pass
 
     @utils.only_required_for_messages(
         "init-is-generator",
@@ -331,317 +241,84 @@ class BasicErrorChecker(_BasicChecker):
         "used-prior-global-declaration",
     )
     def visit_functiondef(self, node: nodes.FunctionDef) -> None:
-        self._check_nonlocal_and_global(node)
-        self._check_name_used_prior_global(node)
-        if not redefined_by_decorator(
-            node
-        ) and not utils.is_registered_in_singledispatch_function(node):
-            self._check_redefinition(
-                (node.is_method() and "method") or "function", node
-            )
-        # checks for max returns, branch, return in __init__
-        returns = node.nodes_of_class(
-            nodes.Return, skip_klass=(nodes.FunctionDef, nodes.ClassDef)
-        )
-        if node.is_method() and node.name == "__init__":
-            if node.is_generator():
-                self.add_message("init-is-generator", node=node)
-            else:
-                values = [r.value for r in returns]
-                # Are we returning anything but None from constructors
-                if any(v for v in values if not utils.is_none(v)):
-                    self.add_message("return-in-init", node=node)
-        # Check for duplicate names by clustering args with same name for detailed report
-        arg_clusters = {}
-        for arg in node.args.arguments:
-            if arg.name in arg_clusters:
-                self.add_message(
-                    "duplicate-argument-name",
-                    node=arg,
-                    args=(arg.name,),
-                    confidence=HIGH,
-                )
-            else:
-                arg_clusters[arg.name] = arg
+        pass
 
     visit_asyncfunctiondef = visit_functiondef
 
     def _check_name_used_prior_global(self, node: nodes.FunctionDef) -> None:
-        scope_globals = {
-            name: child
-            for child in node.nodes_of_class(nodes.Global)
-            for name in child.names
-            if child.scope() is node
-        }
-
-        if not scope_globals:
-            return
-
-        for node_name in node.nodes_of_class(nodes.Name):
-            if node_name.scope() is not node:
-                continue
-
-            name = node_name.name
-            corresponding_global = scope_globals.get(name)
-            if not corresponding_global:
-                continue
-
-            global_lineno = corresponding_global.fromlineno
-            if global_lineno and global_lineno > node_name.fromlineno:
-                self.add_message(
-                    "used-prior-global-declaration", node=node_name, args=(name,)
-                )
+        pass
 
     def _check_nonlocal_and_global(self, node: nodes.FunctionDef) -> None:
         """Check that a name is both nonlocal and global."""
-
-        def same_scope(current: nodes.Global | nodes.Nonlocal) -> bool:
-            return current.scope() is node
-
-        from_iter = itertools.chain.from_iterable
-        nonlocals = set(
-            from_iter(
-                child.names
-                for child in node.nodes_of_class(nodes.Nonlocal)
-                if same_scope(child)
-            )
-        )
-
-        if not nonlocals:
-            return
-
-        global_vars = set(
-            from_iter(
-                child.names
-                for child in node.nodes_of_class(nodes.Global)
-                if same_scope(child)
-            )
-        )
-        for name in nonlocals.intersection(global_vars):
-            self.add_message("nonlocal-and-global", args=(name,), node=node)
+        pass
 
     @utils.only_required_for_messages("return-outside-function")
     def visit_return(self, node: nodes.Return) -> None:
-        if not isinstance(node.frame(), nodes.FunctionDef):
-            self.add_message("return-outside-function", node=node)
+        pass
 
     @utils.only_required_for_messages("yield-outside-function")
     def visit_yield(self, node: nodes.Yield) -> None:
-        self._check_yield_outside_func(node)
+        pass
 
     @utils.only_required_for_messages("yield-outside-function")
     def visit_yieldfrom(self, node: nodes.YieldFrom) -> None:
-        self._check_yield_outside_func(node)
+        pass
 
     @utils.only_required_for_messages("not-in-loop", "continue-in-finally")
     def visit_continue(self, node: nodes.Continue) -> None:
-        self._check_in_loop(node, "continue")
+        pass
 
     @utils.only_required_for_messages("not-in-loop", "break-in-finally")
     def visit_break(self, node: nodes.Break) -> None:
-        self._check_in_loop(node, "break")
+        pass
 
     @utils.only_required_for_messages("useless-else-on-loop")
     def visit_for(self, node: nodes.For) -> None:
-        self._check_else_on_loop(node)
+        pass
 
     @utils.only_required_for_messages("useless-else-on-loop")
     def visit_while(self, node: nodes.While) -> None:
-        self._check_else_on_loop(node)
+        pass
 
     @utils.only_required_for_messages("nonexistent-operator")
     def visit_unaryop(self, node: nodes.UnaryOp) -> None:
         """Check use of the non-existent ++ and -- operators."""
-        if (
-            (node.op in "+-")
-            and isinstance(node.operand, nodes.UnaryOp)
-            and (node.operand.op == node.op)
-            and (node.col_offset + 1 == node.operand.col_offset)
-        ):
-            self.add_message("nonexistent-operator", node=node, args=node.op * 2)
+        pass
 
     def _check_nonlocal_without_binding(self, node: nodes.Nonlocal, name: str) -> None:
-        current_scope = node.scope()
-        while current_scope.parent is not None:
-            if not isinstance(current_scope, (nodes.ClassDef, nodes.FunctionDef)):
-                self.add_message("nonlocal-without-binding", args=(name,), node=node)
-                return
-
-            # Search for `name` in the parent scope if:
-            #  `current_scope` is the same scope in which the `nonlocal` name is declared
-            #  or `name` is not in `current_scope.locals`.
-            if current_scope is node.scope() or name not in current_scope.locals:
-                current_scope = current_scope.parent.scope()
-                continue
-
-            # Okay, found it.
-            return
-
-        if not isinstance(current_scope, nodes.FunctionDef):
-            self.add_message(
-                "nonlocal-without-binding", args=(name,), node=node, confidence=HIGH
-            )
+        pass
 
     @utils.only_required_for_messages("nonlocal-without-binding")
     def visit_nonlocal(self, node: nodes.Nonlocal) -> None:
-        for name in node.names:
-            self._check_nonlocal_without_binding(node, name)
+        pass
 
     @utils.only_required_for_messages("abstract-class-instantiated")
     def visit_call(self, node: nodes.Call) -> None:
         """Check instantiating abstract class with
         abc.ABCMeta as metaclass.
         """
-        for inferred in infer_all(node.func):
-            self._check_inferred_class_is_abstract(inferred, node)
+        pass
 
     def _check_inferred_class_is_abstract(
         self, inferred: InferenceResult, node: nodes.Call
     ) -> None:
-        if not isinstance(inferred, nodes.ClassDef):
-            return
-
-        klass = utils.node_frame_class(node)
-        if klass is inferred:
-            # Don't emit the warning if the class is instantiated
-            # in its own body or if the call is not an instance
-            # creation. If the class is instantiated into its own
-            # body, we're expecting that it knows what it is doing.
-            return
-
-        # __init__ was called
-        abstract_methods = _has_abstract_methods(inferred)
-
-        if not abstract_methods:
-            return
-
-        metaclass = inferred.metaclass()
-
-        if metaclass is None:
-            # Python 3.4 has `abc.ABC`, which won't be detected
-            # by ClassNode.metaclass()
-            for ancestor in inferred.ancestors():
-                if ancestor.qname() == "abc.ABC":
-                    self.add_message(
-                        "abstract-class-instantiated", args=(inferred.name,), node=node
-                    )
-                    break
-
-            return
-
-        if metaclass.qname() in ABC_METACLASSES:
-            self.add_message(
-                "abstract-class-instantiated", args=(inferred.name,), node=node
-            )
+        pass
 
     def _check_yield_outside_func(self, node: nodes.Yield) -> None:
-        if not isinstance(node.frame(), (nodes.FunctionDef, nodes.Lambda)):
-            self.add_message("yield-outside-function", node=node)
+        pass
 
     def _check_else_on_loop(self, node: nodes.For | nodes.While) -> None:
         """Check that any loop with an else clause has a break statement."""
-        if node.orelse and not _loop_exits_early(node):
-            self.add_message(
-                "useless-else-on-loop",
-                node=node,
-                # The else keyword has no AST node; the line before
-                # the first statement in the else clause is the best
-                # approximation of its location.
-                line=node.orelse[0].lineno - 1,
-            )
+        pass
 
     def _check_in_loop(
         self, node: nodes.Continue | nodes.Break, node_name: str
     ) -> None:
         """Check that a node is inside a for or while loop."""
-        for parent in node.node_ancestors():
-            if isinstance(parent, (nodes.For, nodes.While)):
-                if node not in parent.orelse:
-                    return
-
-            if isinstance(parent, (nodes.ClassDef, nodes.FunctionDef)):
-                break
-            if (
-                isinstance(parent, nodes.Try)
-                and node in parent.finalbody
-                and isinstance(node, nodes.Continue)
-            ):
-                self.add_message("continue-in-finally", node=node)
-            if (
-                isinstance(parent, nodes.Try)
-                and node in parent.finalbody
-                and isinstance(node, nodes.Break)
-            ):
-                self.add_message("break-in-finally", node=node)
-
-        self.add_message("not-in-loop", node=node, args=node_name)
+        pass
 
     def _check_redefinition(
         self, redeftype: str, node: nodes.Call | nodes.FunctionDef
     ) -> None:
         """Check for redefinition of a function / method / class name."""
-        parent_frame = node.parent.frame()
-
-        # Ignore function stubs created for type information
-        redefinitions = [
-            i
-            for i in parent_frame.locals[node.name]
-            if not (isinstance(i.parent, nodes.AnnAssign) and i.parent.simple)
-        ]
-        defined_self = next(
-            (local for local in redefinitions if not utils.is_overload_stub(local)),
-            node,
-        )
-        if defined_self is not node and not astroid.are_exclusive(node, defined_self):
-            # Additional checks for methods which are not considered
-            # redefined, since they are already part of the base API.
-            if (
-                isinstance(parent_frame, nodes.ClassDef)
-                and node.name in REDEFINABLE_METHODS
-            ):
-                return
-
-            if _is_singledispatchmethod_registration(node):
-                return
-
-            # Skip typing.overload() functions.
-            if utils.is_overload_stub(node):
-                return
-
-            # Exempt functions redefined on a condition.
-            if isinstance(node.parent, nodes.If):
-                match node.parent.test:
-                    case nodes.UnaryOp(op="not", operand=nodes.Name(name=name)) if (
-                        name == node.name
-                    ):
-                        # Exempt "if not <func>" cases
-                        return
-                    case nodes.Compare(
-                        left=nodes.Name(name=name),
-                        ops=[["is", nodes.Const(value=None)]],
-                    ) if (
-                        name == node.name
-                    ):
-                        # Exempt "if <func> is not None" cases
-                        return
-
-            # Check if we have forward references for this node.
-            try:
-                redefinition_index = redefinitions.index(node)
-            except ValueError:
-                pass
-            else:
-                for redefinition in redefinitions[:redefinition_index]:
-                    inferred = utils.safe_infer(redefinition)
-                    if (
-                        inferred
-                        and isinstance(inferred, astroid.Instance)
-                        and inferred.qname() in FORWARD_REF_QNAME
-                    ):
-                        return
-
-            self.add_message(
-                "function-redefined",
-                node=node,
-                args=(redeftype, defined_self.fromlineno),
-            )
+        pass

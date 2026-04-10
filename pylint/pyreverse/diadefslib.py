@@ -201,45 +201,32 @@ class DefaultDiadefGenerator(LocalsVisitor, DiaDefGenerator):
 
         create a diagram definition for packages
         """
-        mode = self.config.mode
-        if len(node.modules) > 1:
-            self.pkgdiagram: PackageDiagram | None = PackageDiagram(
-                f"packages {node.name}", mode, self.linker
-            )
-        else:
-            self.pkgdiagram = None
-        self.classdiagram = ClassDiagram(f"classes {node.name}", mode, self.linker)
+        pass
 
     def leave_project(self, _: Project) -> Any:
         """Leave the pyreverse.utils.Project node.
 
         return the generated diagram definition
         """
-        if self.pkgdiagram:
-            return self.pkgdiagram, self.classdiagram
-        return (self.classdiagram,)
+        pass
 
     def visit_module(self, node: nodes.Module) -> None:
         """Visit an nodes.Module node.
 
         add this class to the package diagram definition
         """
-        if self.pkgdiagram and self._should_include_by_depth(node):
-            self.linker.visit(node)
-            self.pkgdiagram.add_object(node.name, node)
+        pass
 
     def visit_classdef(self, node: nodes.ClassDef) -> None:
         """Visit an nodes.Class node.
 
         add this class to the class diagram definition
         """
-        anc_level, association_level = self._get_levels()
-        self.extract_classes(node, anc_level, association_level)
+        pass
 
     def visit_importfrom(self, node: nodes.ImportFrom) -> None:
         """Visit nodes.ImportFrom  and catch modules for package diagram."""
-        if self.pkgdiagram and self._should_include_by_depth(node):
-            self.pkgdiagram.add_from_depend(node, node.modname)
+        pass
 
 
 class ClassDiadefGenerator(DiaDefGenerator):

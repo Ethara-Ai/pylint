@@ -132,13 +132,13 @@ class TokenWrapper:
         return self._tokens[idx][1]
 
     def type(self, idx: int) -> int:
-        return self._tokens[idx][0]
+        pass
 
     def start_line(self, idx: int) -> int:
         return self._tokens[idx][2][0]
 
     def start_col(self, idx: int) -> int:
-        return self._tokens[idx][2][1]
+        pass
 
     def line(self, idx: int) -> str:
         return self._tokens[idx][4]

@@ -22,8 +22,4 @@ class PassChecker(_BasicChecker):
 
     @utils.only_required_for_messages("unnecessary-pass")
     def visit_pass(self, node: nodes.Pass) -> None:
-        if len(node.parent.child_sequence(node)) > 1 or (
-            isinstance(node.parent, (nodes.ClassDef, nodes.FunctionDef))
-            and node.parent.doc_node
-        ):
-            self.add_message("unnecessary-pass", node=node)
+        pass

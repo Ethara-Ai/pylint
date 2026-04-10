@@ -38,20 +38,12 @@ _ArgumentTypes = (
 
 def _confidence_transformer(value: str) -> Sequence[str]:
     """Transforms a comma separated string of confidence values."""
-    if not value:
-        return interfaces.CONFIDENCE_LEVEL_NAMES
-    values = pylint_utils._check_csv(value)
-    for confidence in values:
-        if confidence not in interfaces.CONFIDENCE_LEVEL_NAMES:
-            raise argparse.ArgumentTypeError(
-                f"{value} should be in {*interfaces.CONFIDENCE_LEVEL_NAMES,}"
-            )
-    return values
+    pass
 
 
 def _csv_transformer(value: str) -> Sequence[str]:
     """Transforms a comma separated string."""
-    return pylint_utils._check_csv(value)
+    pass
 
 
 YES_VALUES = {"y", "yes", "true"}
@@ -60,78 +52,44 @@ NO_VALUES = {"n", "no", "false"}
 
 def _yn_transformer(value: str) -> bool:
     """Transforms a yes/no or stringified bool into a bool."""
-    value = value.lower()
-    if value in YES_VALUES:
-        return True
-    if value in NO_VALUES:
-        return False
-    raise argparse.ArgumentTypeError(
-        None, f"Invalid yn value '{value}', should be in {*YES_VALUES, *NO_VALUES}"
-    )
+    pass
 
 
 def _non_empty_string_transformer(value: str) -> str:
     """Check that a string is not empty and remove quotes."""
-    if not value:
-        raise argparse.ArgumentTypeError("Option cannot be an empty string.")
-    return pylint_utils._unquote(value)
+    pass
 
 
 def _path_transformer(value: str) -> str:
     """Expand user and variables in a path."""
-    return os.path.expandvars(os.path.expanduser(value))
+    pass
 
 
 def _glob_paths_csv_transformer(value: str) -> Sequence[str]:
     """Transforms a comma separated list of paths while expanding user and
     variables and glob patterns.
     """
-    paths: list[str] = []
-    for path in _csv_transformer(value):
-        paths.extend(glob(_path_transformer(path), recursive=True))
-    return paths
+    pass
 
 
 def _py_version_transformer(value: str) -> tuple[int, ...]:
     """Transforms a version string into a version tuple."""
-    try:
-        version = tuple(int(val) for val in value.replace(",", ".").split("."))
-    except ValueError:
-        raise argparse.ArgumentTypeError(
-            f"{value} has an invalid format, should be a version string. E.g., '3.8'"
-        ) from None
-    return version
+    pass
 
 
 def _regex_transformer(value: str) -> Pattern[str]:
     """Prevents 're.error' from propagating and crash pylint."""
-    try:
-        return re.compile(value)
-    except re.error as e:
-        msg = f"Error in provided regular expression: {value} beginning at index {e.pos}: {e.msg}"
-        raise argparse.ArgumentTypeError(msg) from e
+    pass
 
 
 def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
     """Transforms a comma separated list of regular expressions."""
-    patterns: list[Pattern[str]] = []
-    for pattern in pylint_utils._check_regexp_csv(value):
-        patterns.append(_regex_transformer(pattern))
-    return patterns
+    pass
 
 
 def _regexp_paths_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
     """Transforms a comma separated list of regular expressions paths."""
-    patterns: list[Pattern[str]] = []
-    for pattern in _csv_transformer(value):
-        patterns.append(
-            _regex_transformer(
-                str(pathlib.PureWindowsPath(pattern)).replace("\\", "\\\\")
-                + "|"
-                + pathlib.PureWindowsPath(pattern).as_posix()
-            )
-        )
-    return patterns
+    pass
 
 
 _TYPE_TRANSFORMERS: dict[str, Callable[[str], _ArgumentTypes]] = {

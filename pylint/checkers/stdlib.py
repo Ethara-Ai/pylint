@@ -454,32 +454,7 @@ DEPRECATED_ATTRIBUTES: DeprecationDict = {
 
 def _check_mode_str(mode: Any) -> bool:
     # check type
-    if not isinstance(mode, str):
-        return False
-    # check syntax
-    modes = set(mode)
-    _mode = "rwatb+Ux"
-    creating = "x" in modes
-    if modes - set(_mode) or len(mode) > len(modes):
-        return False
-    # check logic
-    reading = "r" in modes
-    writing = "w" in modes
-    appending = "a" in modes
-    text = "t" in modes
-    binary = "b" in modes
-    if "U" in modes:
-        if writing or appending or creating:
-            return False
-        reading = True
-    if text and binary:
-        return False
-    total = reading + writing + appending + creating
-    if total > 1:
-        return False
-    if not (reading or writing or appending or creating):
-        return False
-    return True
+    pass
 
 
 class StdlibChecker(DeprecatedMixin, BaseChecker):
@@ -632,45 +607,16 @@ class StdlibChecker(DeprecatedMixin, BaseChecker):
         # synced with the config argument deprecated-modules
 
     def _check_bad_thread_instantiation(self, node: nodes.Call) -> None:
-        func_kwargs = {key.arg for key in node.keywords}
-        if "target" in func_kwargs:
-            return
-
-        if len(node.args) < 2 and not (node.kwargs and "target" in func_kwargs):
-            self.add_message(
-                "bad-thread-instantiation", node=node, confidence=interfaces.HIGH
-            )
+        pass
 
     def _check_for_preexec_fn_in_popen(self, node: nodes.Call) -> None:
-        if node.keywords:
-            for keyword in node.keywords:
-                if keyword.arg == "preexec_fn":
-                    self.add_message("subprocess-popen-preexec-fn", node=node)
+        pass
 
     def _check_for_check_kw_in_run(self, node: nodes.Call) -> None:
-        kwargs = {keyword.arg for keyword in (node.keywords or ())}
-        if "check" not in kwargs:
-            self.add_message("subprocess-run-check", node=node, confidence=INFERENCE)
+        pass
 
     def _check_shallow_copy_environ(self, node: nodes.Call) -> None:
-        confidence = HIGH
-        try:
-            arg = utils.get_argument_from_call(node, position=0, keyword="x")
-        except utils.NoSuchArgumentError:
-            arg = utils.infer_kwarg_from_call(node, keyword="x")
-            if not arg:
-                return
-            confidence = INFERENCE
-        try:
-            inferred_args = arg.inferred()
-        except astroid.InferenceError:
-            return
-        for inferred in inferred_args:
-            if inferred.qname() == OS_ENVIRON:
-                self.add_message(
-                    "shallow-copy-environ", node=node, confidence=confidence
-                )
-                break
+        pass
 
     @utils.only_required_for_messages(
         "bad-open-mode",
@@ -689,54 +635,23 @@ class StdlibChecker(DeprecatedMixin, BaseChecker):
     )
     def visit_call(self, node: nodes.Call) -> None:
         """Visit a Call node."""
-        self.check_deprecated_class_in_call(node)
-        for inferred in utils.infer_all(node.func):
-            if isinstance(inferred, util.UninferableBase):
-                continue
-            if inferred.root().name in OPEN_MODULE:
-                open_func_name: str | None = None
-                if isinstance(node.func, nodes.Name):
-                    open_func_name = node.func.name
-                if isinstance(node.func, nodes.Attribute):
-                    open_func_name = node.func.attrname
-                if open_func_name in OPEN_FILES_FUNCS:
-                    self._check_open_call(node, inferred.root().name, open_func_name)
-            elif inferred.root().name == UNITTEST_CASE:
-                self._check_redundant_assert(node, inferred)
-            elif isinstance(inferred, nodes.ClassDef):
-                if inferred.qname() == THREADING_THREAD:
-                    self._check_bad_thread_instantiation(node)
-                elif inferred.qname() == SUBPROCESS_POPEN:
-                    self._check_for_preexec_fn_in_popen(node)
-            elif isinstance(inferred, nodes.FunctionDef):
-                name = inferred.qname()
-                if name == COPY_COPY:
-                    self._check_shallow_copy_environ(node)
-                elif name in ENV_GETTERS:
-                    self._check_env_function(node, inferred)
-                elif name == SUBPROCESS_RUN:
-                    self._check_for_check_kw_in_run(node)
-                elif name in DEBUG_BREAKPOINTS:
-                    self.add_message("forgotten-debug-statement", node=node)
-            self.check_deprecated_method(node, inferred)
+        pass
 
     @utils.only_required_for_messages("boolean-datetime")
     def visit_unaryop(self, node: nodes.UnaryOp) -> None:
-        if node.op == "not":
-            self._check_datetime(node.operand)
+        pass
 
     @utils.only_required_for_messages("boolean-datetime")
     def visit_if(self, node: nodes.If) -> None:
-        self._check_datetime(node.test)
+        pass
 
     @utils.only_required_for_messages("boolean-datetime")
     def visit_ifexp(self, node: nodes.IfExp) -> None:
-        self._check_datetime(node.test)
+        pass
 
     @utils.only_required_for_messages("boolean-datetime")
     def visit_boolop(self, node: nodes.BoolOp) -> None:
-        for value in node.values:
-            self._check_datetime(value)
+        pass
 
     @utils.only_required_for_messages(
         "method-cache-max-size-none",
@@ -744,219 +659,30 @@ class StdlibChecker(DeprecatedMixin, BaseChecker):
         "singledispatchmethod-function",
     )
     def visit_functiondef(self, node: nodes.FunctionDef) -> None:
-        if node.decorators:
-            if isinstance(node.parent, nodes.ClassDef):
-                self._check_lru_cache_decorators(node)
-            self._check_dispatch_decorators(node)
+        pass
 
     def _check_lru_cache_decorators(self, node: nodes.FunctionDef) -> None:
         """Check if instance methods are decorated with functools.lru_cache."""
-        if any(utils.is_enum(ancestor) for ancestor in node.parent.ancestors()):
-            # method of class inheriting from Enum is exempt from this check.
-            return
-
-        lru_cache_nodes: list[nodes.NodeNG] = []
-        for d_node in node.decorators.nodes:
-            # pylint: disable = too-many-try-statements
-            try:
-                for infered_node in d_node.infer():
-                    q_name = infered_node.qname()
-                    if q_name in NON_INSTANCE_METHODS:
-                        return
-
-                    # Check if there is a maxsize argument set to None in the call
-                    if q_name in LRU_CACHE and isinstance(d_node, nodes.Call):
-                        try:
-                            arg = utils.get_argument_from_call(
-                                d_node, position=0, keyword="maxsize"
-                            )
-                        except utils.NoSuchArgumentError:
-                            arg = utils.infer_kwarg_from_call(d_node, "maxsize")
-
-                        if not isinstance(arg, nodes.Const) or arg.value is not None:
-                            break
-
-                        lru_cache_nodes.append(d_node)
-                        break
-
-                    if q_name == "functools.cache":
-                        lru_cache_nodes.append(d_node)
-                        break
-            except astroid.InferenceError:
-                pass
-        for lru_cache_node in lru_cache_nodes:
-            self.add_message(
-                "method-cache-max-size-none",
-                node=lru_cache_node,
-                confidence=interfaces.INFERENCE,
-            )
+        pass
 
     def _check_dispatch_decorators(self, node: nodes.FunctionDef) -> None:
-        decorators_map: dict[str, tuple[nodes.NodeNG, interfaces.Confidence]] = {}
-
-        for decorator in node.decorators.nodes:
-            if isinstance(decorator, nodes.Name) and decorator.name:
-                decorators_map[decorator.name] = (decorator, interfaces.HIGH)
-            elif utils.is_registered_in_singledispatch_function(node):
-                decorators_map["singledispatch"] = (decorator, interfaces.INFERENCE)
-            elif utils.is_registered_in_singledispatchmethod_function(node):
-                decorators_map["singledispatchmethod"] = (
-                    decorator,
-                    interfaces.INFERENCE,
-                )
-
-        if node.is_method():
-            if "singledispatch" in decorators_map:
-                self.add_message(
-                    "singledispatch-method",
-                    node=decorators_map["singledispatch"][0],
-                    confidence=decorators_map["singledispatch"][1],
-                )
-        elif "singledispatchmethod" in decorators_map:
-            self.add_message(
-                "singledispatchmethod-function",
-                node=decorators_map["singledispatchmethod"][0],
-                confidence=decorators_map["singledispatchmethod"][1],
-            )
+        pass
 
     def _check_redundant_assert(self, node: nodes.Call, infer: InferenceResult) -> None:
-        if (
-            isinstance(infer, astroid.BoundMethod)
-            and node.args
-            and isinstance(node.args[0], nodes.Const)
-            and infer.name in {"assertTrue", "assertFalse"}
-        ):
-            self.add_message(
-                "redundant-unittest-assert",
-                args=(infer.name, node.args[0].value),
-                node=node,
-            )
+        pass
 
     def _check_datetime(self, node: nodes.NodeNG) -> None:
         """Check that a datetime was inferred, if so, emit boolean-datetime warning."""
-        try:
-            inferred = next(node.infer())
-        except astroid.InferenceError:
-            return
-        if isinstance(inferred, astroid.Instance) and inferred.qname() in {
-            "_pydatetime.time",
-            "datetime.time",
-        }:
-            self.add_message("boolean-datetime", node=node)
+        pass
 
     def _check_open_call(
         self, node: nodes.Call, open_module: str, func_name: str
     ) -> None:
         """Various checks for an open call."""
-        mode_arg = None
-        confidence = HIGH
-        try:
-            if open_module == "_io":
-                mode_arg = utils.get_argument_from_call(
-                    node, position=1, keyword="mode"
-                )
-            elif open_module in PATHLIB_MODULE:
-                mode_arg = utils.get_argument_from_call(
-                    node, position=0, keyword="mode"
-                )
-        except utils.NoSuchArgumentError:
-            mode_arg = utils.infer_kwarg_from_call(node, keyword="mode")
-            if mode_arg:
-                confidence = INFERENCE
-
-        if mode_arg:
-            mode_arg = utils.safe_infer(mode_arg)
-            if (
-                func_name in OPEN_FILES_MODE
-                and isinstance(mode_arg, nodes.Const)
-                and not _check_mode_str(mode_arg.value)
-            ):
-                self.add_message(
-                    "bad-open-mode",
-                    node=node,
-                    args=mode_arg.value or str(mode_arg.value),
-                    confidence=confidence,
-                )
-
-        if not mode_arg or (
-            isinstance(mode_arg, nodes.Const)
-            and not (mode_arg.value and "b" in str(mode_arg.value))
-        ):
-            confidence = HIGH
-            try:
-                if open_module in PATHLIB_MODULE:
-                    match node.func.attrname:
-                        case "read_text":
-                            encoding_arg = utils.get_argument_from_call(
-                                node, position=0, keyword="encoding"
-                            )
-                        case "write_text":
-                            encoding_arg = utils.get_argument_from_call(
-                                node, position=1, keyword="encoding"
-                            )
-                        case _:
-                            encoding_arg = utils.get_argument_from_call(
-                                node, position=2, keyword="encoding"
-                            )
-                else:
-                    encoding_arg = utils.get_argument_from_call(
-                        node, position=3, keyword="encoding"
-                    )
-            except utils.NoSuchArgumentError:
-                encoding_arg = utils.infer_kwarg_from_call(node, keyword="encoding")
-                if encoding_arg:
-                    confidence = INFERENCE
-                else:
-                    self.add_message(
-                        "unspecified-encoding", node=node, confidence=confidence
-                    )
-
-            if encoding_arg:
-                encoding_arg = utils.safe_infer(encoding_arg)
-
-                if isinstance(encoding_arg, nodes.Const) and encoding_arg.value is None:
-                    self.add_message(
-                        "unspecified-encoding", node=node, confidence=confidence
-                    )
+        pass
 
     def _check_env_function(self, node: nodes.Call, infer: nodes.FunctionDef) -> None:
-        env_name_kwarg = "key"
-        env_value_kwarg = "default"
-        if node.keywords:
-            kwargs = {keyword.arg: keyword.value for keyword in node.keywords}
-        else:
-            kwargs = None
-        if node.args:
-            env_name_arg = node.args[0]
-        elif kwargs and env_name_kwarg in kwargs:
-            env_name_arg = kwargs[env_name_kwarg]
-        else:
-            env_name_arg = None
-
-        if env_name_arg:
-            self._check_invalid_envvar_value(
-                node=node,
-                message="invalid-envvar-value",
-                call_arg=utils.safe_infer(env_name_arg),
-                infer=infer,
-                allow_none=False,
-            )
-
-        if len(node.args) == 2:
-            env_value_arg = node.args[1]
-        elif kwargs and env_value_kwarg in kwargs:
-            env_value_arg = kwargs[env_value_kwarg]
-        else:
-            env_value_arg = None
-
-        if env_value_arg:
-            self._check_invalid_envvar_value(
-                node=node,
-                infer=infer,
-                message="invalid-envvar-default",
-                call_arg=utils.safe_infer(env_value_arg),
-                allow_none=True,
-            )
+        pass
 
     def _check_invalid_envvar_value(
         self,
@@ -966,38 +692,22 @@ class StdlibChecker(DeprecatedMixin, BaseChecker):
         call_arg: InferenceResult | None,
         allow_none: bool,
     ) -> None:
-        if call_arg is None or isinstance(call_arg, util.UninferableBase):
-            return
-
-        name = infer.qname()
-        if isinstance(call_arg, nodes.Const):
-            emit = False
-            match call_arg.value:
-                case None:
-                    emit = not allow_none
-                case str():
-                    pass
-                case _:
-                    emit = True
-            if emit:
-                self.add_message(message, node=node, args=(name, call_arg.pytype()))
-        else:
-            self.add_message(message, node=node, args=(name, call_arg.pytype()))
+        pass
 
     def deprecated_methods(self) -> set[str]:
-        return self._deprecated_methods
+        pass
 
     def deprecated_arguments(self, method: str) -> tuple[tuple[int | None, str], ...]:
-        return self._deprecated_arguments.get(method, ())
+        pass
 
     def deprecated_classes(self, module: str) -> Iterable[str]:
-        return self._deprecated_classes.get(module, ())
+        pass
 
     def deprecated_decorators(self) -> Iterable[str]:
-        return self._deprecated_decorators
+        pass
 
     def deprecated_attributes(self) -> Iterable[str]:
-        return self._deprecated_attributes
+        pass
 
 
 def register(linter: PyLinter) -> None:

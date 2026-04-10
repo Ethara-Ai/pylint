@@ -52,67 +52,28 @@ class MagicValueChecker(BaseChecker):
 
     def open(self) -> None:
         # Extra manipulation is needed in case of using external configuration like an rcfile
-        if self._magic_vals_ext_configured():
-            self.valid_magic_vals = tuple(
-                self._parse_rcfile_magic_numbers(value)
-                for value in self.linter.config.valid_magic_values
-            )
-        else:
-            self.valid_magic_vals = self.linter.config.valid_magic_values
+        pass
 
     def _magic_vals_ext_configured(self) -> bool:
-        return not isinstance(self.linter.config.valid_magic_values, tuple)
+        pass
 
     def _check_constants_comparison(self, node: nodes.Compare) -> None:
         """
         Magic values in any side of the comparison should be avoided,
         Detects comparisons that `comparison-of-constants` core checker cannot detect.
         """
-        const_operands = []
-        LEFT_OPERAND = 0
-        RIGHT_OPERAND = 1
-
-        left_operand = node.left
-        const_operands.append(isinstance(left_operand, nodes.Const))
-
-        right_operand = node.ops[0][1]
-        const_operands.append(isinstance(right_operand, nodes.Const))
-
-        if all(const_operands):
-            # `comparison-of-constants` avoided
-            return
-
-        operand_value = None
-        if const_operands[LEFT_OPERAND] and self._is_magic_value(left_operand):
-            operand_value = left_operand.as_string()
-        elif const_operands[RIGHT_OPERAND] and self._is_magic_value(right_operand):
-            operand_value = right_operand.as_string()
-        if operand_value is not None:
-            self.add_message(
-                "magic-value-comparison",
-                node=node,
-                args=(operand_value),
-                confidence=HIGH,
-            )
+        pass
 
     def _is_magic_value(self, node: nodes.Const) -> bool:
-        return (not utils.is_singleton_const(node)) and (
-            node.value not in (self.valid_magic_vals)
-        )
+        pass
 
     @staticmethod
     def _parse_rcfile_magic_numbers(parsed_val: str) -> float | str:
-        parsed_val = parsed_val.encode().decode("unicode_escape")
-
-        if parsed_val.startswith("'") and parsed_val.endswith("'"):
-            return parsed_val[1:-1]
-
-        is_number = regex_match(r"[-+]?\d+(\.0*)?$", parsed_val)
-        return float(parsed_val) if is_number else parsed_val
+        pass
 
     @utils.only_required_for_messages("magic-comparison")
     def visit_compare(self, node: nodes.Compare) -> None:
-        self._check_constants_comparison(node)
+        pass
 
 
 def register(linter: PyLinter) -> None:

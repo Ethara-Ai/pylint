@@ -23,10 +23,7 @@ class UnittestLinter(PyLinter):
         super().__init__()
 
     def release_messages(self) -> list[MessageTest]:
-        try:
-            return self._messages
-        finally:
-            self._messages = []
+        pass
 
     def add_message(
         self,

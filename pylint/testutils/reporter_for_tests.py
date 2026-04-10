@@ -36,20 +36,7 @@ class GenericTestReporter(BaseReporter):
 
     def finalize(self) -> str:
         """Format and print messages in the context of the path."""
-        messages: list[str] = []
-        for msg in self.messages:
-            obj = ""
-            if msg.obj:
-                obj = f":{msg.obj}"
-            messages.append(f"{msg.msg_id[0]}:{msg.line:>3}{obj}: {msg.msg}")
-
-        messages.sort()
-        for message in messages:
-            print(message, file=self.out)
-
-        result = self.out.getvalue()
-        self.reset()
-        return result
+        pass
 
     def on_set_current_module(self, module: str, filepath: str | None) -> None:
         pass

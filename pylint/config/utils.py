@@ -148,41 +148,31 @@ def _init_hook(run: Run, value: str | None) -> None:
 
     This can be used to set the 'sys.path' for example.
     """
-    assert value is not None
-    exec(value)  # pylint: disable=exec-used
+    pass
 
 
 def _set_rcfile(run: Run, value: str | None) -> None:
     """Set the rcfile."""
-    assert value is not None
-    run._rcfile = value
+    pass
 
 
 def _set_output(run: Run, value: str | None) -> None:
     """Set the output."""
-    assert value is not None
-    run._output = value
+    pass
 
 
 def _add_plugins(run: Run, value: str | None) -> None:
     """Add plugins to the list of loadable plugins."""
-    assert value is not None
-    run._plugins.extend(utils._splitstrip(value))
+    pass
 
 
 def _set_verbose_mode(run: Run, value: str | None) -> None:
-    assert value is None
-    run.verbose = True
+    pass
 
 
 def _enable_all_extensions(run: Run, value: str | None) -> None:
     """Enable all extensions."""
-    assert value is None
-    for filename in Path(extensions.__file__).parent.iterdir():
-        if filename.suffix == ".py" and not filename.stem.startswith("_"):
-            extension_name = f"pylint.extensions.{filename.stem}"
-            if extension_name not in run._plugins:
-                run._plugins.append(extension_name)
+    pass
 
 
 PREPROCESSABLE_OPTIONS: dict[

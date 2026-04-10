@@ -63,11 +63,7 @@ class DotBackend:
 
     def get_source(self) -> str:
         """Returns self._source."""
-        if self._source is None:
-            self.emit("}\n")
-            self._source = "\n".join(self.lines)
-            del self.lines
-        return self._source
+        pass
 
     source = property(get_source)
 

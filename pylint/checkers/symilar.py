@@ -553,7 +553,7 @@ class Symilar:
         In this case we are returning this instance's Linesets, that is all file
         information that will later be used for vectorisation.
         """
-        return self.linesets
+        pass
 
     def combine_mapreduce_data(self, linesets_collection: list[list[LineSet]]) -> None:
         """Reduces and recombines data into a format that we can report on.
@@ -712,7 +712,7 @@ class LineSet:
 
     @property
     def real_lines(self) -> list[str]:
-        return self._real_lines
+        pass
 
 
 MSGS: dict[str, MessageDefinitionTuple] = {
@@ -732,9 +732,7 @@ def report_similarities(
     old_stats: LinterStats | None,
 ) -> None:
     """Make a layout with some stats about duplication."""
-    lines = ["", "now", "previous", "difference"]
-    lines += table_lines_from_stats(stats, old_stats, "duplicated_lines")
-    sect.append(Table(children=lines, cols=4, rheaders=1, cheaders=1))
+    pass
 
 
 # wrapper to get a pylint checker from the similar class
@@ -815,8 +813,7 @@ class SimilaritiesChecker(BaseRawFileChecker, Symilar):
 
     def open(self) -> None:
         """Init the checkers: reset linesets and statistics information."""
-        self.linesets = []
-        self.linter.stats.reset_duplicated_lines()
+        pass
 
     def process_module(self, node: nodes.Module) -> None:
         """Process a module.
@@ -861,7 +858,7 @@ class SimilaritiesChecker(BaseRawFileChecker, Symilar):
 
     def get_map_data(self) -> list[LineSet]:
         """Passthru override."""
-        return Symilar.get_map_data(self)
+        pass
 
     def reduce_map_data(self, linter: PyLinter, data: list[list[LineSet]]) -> None:
         """Reduces and recombines data into a format that we can report on.

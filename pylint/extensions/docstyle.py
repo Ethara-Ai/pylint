@@ -37,52 +37,20 @@ class DocStringStyleChecker(checkers.BaseChecker):
 
     @only_required_for_messages("docstring-first-line-empty", "bad-docstring-quotes")
     def visit_module(self, node: nodes.Module) -> None:
-        self._check_docstring("module", node)
+        pass
 
     def visit_classdef(self, node: nodes.ClassDef) -> None:
-        self._check_docstring("class", node)
+        pass
 
     def visit_functiondef(self, node: nodes.FunctionDef) -> None:
-        ftype = "method" if node.is_method() else "function"
-        self._check_docstring(ftype, node)
+        pass
 
     visit_asyncfunctiondef = visit_functiondef
 
     def _check_docstring(
         self, node_type: str, node: nodes.Module | nodes.ClassDef | nodes.FunctionDef
     ) -> None:
-        docstring = node.doc_node.value if node.doc_node else None
-        if docstring and docstring[0] == "\n":
-            self.add_message(
-                "docstring-first-line-empty",
-                node=node,
-                args=(node_type,),
-                confidence=HIGH,
-            )
-
-        # Use "linecache", instead of node.as_string(), because the latter
-        # looses the original form of the docstrings.
-
-        if docstring:
-            lineno = node.fromlineno + 1
-            line = linecache.getline(node.root().file, lineno).lstrip()
-            if line and line.find('"""') == 0:
-                return
-            if line and "'''" in line:
-                quotes = "'''"
-            elif line and line[0] == '"':
-                quotes = '"'
-            elif line and line[0] == "'":
-                quotes = "'"
-            else:
-                quotes = ""
-            if quotes:
-                self.add_message(
-                    "bad-docstring-quotes",
-                    node=node,
-                    args=(node_type, quotes),
-                    confidence=HIGH,
-                )
+        pass
 
 
 def register(linter: PyLinter) -> None:

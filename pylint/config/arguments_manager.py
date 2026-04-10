@@ -82,11 +82,11 @@ class _ArgumentsManager:
     @property
     def config(self) -> argparse.Namespace:
         """Namespace for all options."""
-        return self._config
+        pass
 
     @config.setter
     def config(self, value: argparse.Namespace) -> None:
-        self._config = value
+        pass
 
     def _register_options_provider(self, provider: _ArgumentsProvider) -> None:
         """Register an options provider and load its defaults."""

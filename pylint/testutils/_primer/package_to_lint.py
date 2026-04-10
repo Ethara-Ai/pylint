@@ -56,32 +56,26 @@ class PackageToLint:
 
     @property
     def pylintrc(self) -> Path | Literal[""]:
-        if self.pylintrc_relpath is None:
-            # Fall back to "" to ensure pylint's own pylintrc is not discovered
-            return ""
-        return self.clone_directory / self.pylintrc_relpath
+        pass
 
     @property
     def clone_name(self) -> str:
         """Extract repository name from URL."""
-        return "/".join(self.url.split("/")[-2:]).replace(".git", "")
+        pass
 
     @property
     def clone_directory(self) -> Path:
         """Directory to clone repository into."""
-        return PRIMER_DIRECTORY_PATH / self.clone_name
+        pass
 
     @property
     def paths_to_lint(self) -> list[str]:
         """The paths we need to lint."""
-        return [str(self.clone_directory / path) for path in self.directories]
+        pass
 
     @property
     def pylint_args(self) -> list[str]:
-        options: list[str] = []
-        # There is an error if rcfile is given but does not exist
-        options += [f"--rcfile={self.pylintrc}"]
-        return self.paths_to_lint + options + self.pylint_additional_args
+        pass
 
     def lazy_clone(self) -> str:  # pragma: no cover
         """Concatenates the target directory and clones the file.

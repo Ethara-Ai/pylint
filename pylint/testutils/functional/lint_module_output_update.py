@@ -31,13 +31,4 @@ class LintModuleOutputUpdate(LintModuleTest):
         actual_output: list[OutputLine],
     ) -> None:
         """Overwrite or remove the expected output file based on actual output."""
-        # Remove the expected file if no output is actually emitted and a file exists
-        if not actual_output:
-            if os.path.exists(self._test_file.expected_output):
-                os.remove(self._test_file.expected_output)
-            return
-        # Write file with expected output
-        with open(self._test_file.expected_output, "w", encoding="utf-8") as f:
-            writer = csv.writer(f, dialect="test")
-            for line in actual_output:
-                self.safe_write_output_line(writer, line)
+        pass

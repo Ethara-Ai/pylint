@@ -49,22 +49,10 @@ class BroadTryClauseChecker(checkers.BaseChecker):
     def _count_statements(
         self, node: nodes.For | nodes.If | nodes.Try | nodes.While | nodes.With
     ) -> int:
-        statement_count = len(node.body)
-
-        for body_node in node.body:
-            if isinstance(body_node, (nodes.For, nodes.If, nodes.While, nodes.With)):
-                statement_count += self._count_statements(body_node)
-
-        return statement_count
+        pass
 
     def visit_try(self, node: nodes.Try) -> None:
-        try_clause_statements = self._count_statements(node)
-        if try_clause_statements > self.linter.config.max_try_statements:
-            msg = (
-                f"try clause contains {try_clause_statements} statements, expected at"
-                f" most {self.linter.config.max_try_statements}"
-            )
-            self.add_message("too-many-try-statements", node=node, args=msg)
+        pass
 
 
 def register(linter: PyLinter) -> None:

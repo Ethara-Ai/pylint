@@ -39,55 +39,14 @@ class LambdaExpressionChecker(BaseChecker):
 
     def visit_assign(self, node: nodes.Assign) -> None:
         """Check if lambda expression is assigned to a variable."""
-        match node:
-            case nodes.Assign(
-                targets=[nodes.AssignName(), *_], value=nodes.Lambda() as value
-            ):
-                self.add_message(
-                    "unnecessary-lambda-assignment",
-                    node=value,
-                    confidence=HIGH,
-                )
-            case nodes.Assign(
-                targets=[nodes.Tuple() as target, *_],
-                value=nodes.Tuple() | nodes.List() as value,
-            ):
-                # Iterate over tuple unpacking assignment elements and
-                # see if any lambdas are assigned to a variable.
-                # N.B. We may encounter W0632 (unbalanced-tuple-unpacking)
-                # and still need to flag the lambdas that are being assigned.
-                for lhs_elem, rhs_elem in zip_longest(target.elts, value.elts):
-                    if lhs_elem is None or rhs_elem is None:
-                        # unbalanced tuple unpacking. stop checking.
-                        break
-                    if isinstance(lhs_elem, nodes.AssignName) and isinstance(
-                        rhs_elem, nodes.Lambda
-                    ):
-                        self.add_message(
-                            "unnecessary-lambda-assignment",
-                            node=rhs_elem,
-                            confidence=HIGH,
-                        )
+        pass
 
     def visit_namedexpr(self, node: nodes.NamedExpr) -> None:
-        match node:
-            case nodes.NamedExpr(
-                target=nodes.AssignName(), value=nodes.Lambda() as value
-            ):
-                self.add_message(
-                    "unnecessary-lambda-assignment",
-                    node=value,
-                    confidence=HIGH,
-                )
+        pass
 
     def visit_call(self, node: nodes.Call) -> None:
         """Check if lambda expression is called directly."""
-        if isinstance(node.func, nodes.Lambda):
-            self.add_message(
-                "unnecessary-direct-lambda-call",
-                node=node,
-                confidence=HIGH,
-            )
+        pass
 
 
 def register(linter: PyLinter) -> None:

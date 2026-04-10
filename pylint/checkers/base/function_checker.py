@@ -28,11 +28,11 @@ class FunctionChecker(_BasicChecker):
 
     @utils.only_required_for_messages("contextmanager-generator-missing-cleanup")
     def visit_functiondef(self, node: nodes.FunctionDef) -> None:
-        self._check_contextmanager_generator_missing_cleanup(node)
+        pass
 
     @utils.only_required_for_messages("contextmanager-generator-missing-cleanup")
     def visit_asyncfunctiondef(self, node: nodes.AsyncFunctionDef) -> None:
-        self._check_contextmanager_generator_missing_cleanup(node)
+        pass
 
     def _check_contextmanager_generator_missing_cleanup(
         self, node: nodes.FunctionDef
@@ -45,36 +45,7 @@ class FunctionChecker(_BasicChecker):
         :param node: FunctionDef node to check
         :type node: nodes.FunctionDef
         """
-        # if function does not use a Yield statement, it can't be a generator
-        with_nodes = list(node.nodes_of_class(nodes.With))
-        if not with_nodes:
-            return
-        # check for Yield inside the With statement
-        yield_nodes = list(
-            chain.from_iterable(
-                with_node.nodes_of_class(nodes.Yield) for with_node in with_nodes
-            )
-        )
-        if not yield_nodes:
-            return
-
-        # infer the call that yields a value, and check if it is a contextmanager
-        for with_node in with_nodes:
-            for call, held in with_node.items:
-                if held is None:
-                    # if we discard the value, then we can skip checking it
-                    continue
-
-                # safe infer is a generator
-                inferred_node = getattr(utils.safe_infer(call), "parent", None)
-                if not isinstance(inferred_node, nodes.FunctionDef):
-                    continue
-                if self._node_fails_contextmanager_cleanup(inferred_node, yield_nodes):
-                    self.add_message(
-                        "contextmanager-generator-missing-cleanup",
-                        node=with_node,
-                        args=(node.name,),
-                    )
+        pass
 
     @staticmethod
     def _node_fails_contextmanager_cleanup(
@@ -94,56 +65,4 @@ class FunctionChecker(_BasicChecker):
         :type yield_nodes: list[nodes.Yield]
         :rtype: bool
         """
-
-        def check_handles_generator_exceptions(try_node: nodes.Try) -> bool:
-            # needs to handle either GeneratorExit, Exception, or bare except
-            for handler in try_node.handlers:
-                if handler.type is None:
-                    # handles all exceptions (bare except)
-                    return True
-                inferred = utils.safe_infer(handler.type)
-                if inferred and inferred.qname() in {
-                    "builtins.GeneratorExit",
-                    "builtins.Exception",
-                }:
-                    return True
-            return False
-
-        # if context manager yields a non-constant value, then continue checking
-        if any(
-            yield_node.value is None or isinstance(yield_node.value, nodes.Const)
-            for yield_node in yield_nodes
-        ):
-            return False
-
-        # Check if yield expression is last statement
-        yield_nodes = list(node.nodes_of_class(nodes.Yield))
-        if len(yield_nodes) == 1:
-            n = yield_nodes[0].parent
-            while n is not node:
-                if n.next_sibling() is not None:
-                    break
-                n = n.parent
-            else:
-                # No next statement found
-                return False
-
-        # if function body has multiple Try, filter down to the ones that have a yield node
-        try_with_yield_nodes = [
-            try_node
-            for try_node in node.nodes_of_class(nodes.Try)
-            if any(try_node.nodes_of_class(nodes.Yield))
-        ]
-        if not try_with_yield_nodes:
-            # no try blocks at all, so checks after this line do not apply
-            return True
-        # if the contextmanager has a finally block, then it is fine
-        if all(try_node.finalbody for try_node in try_with_yield_nodes):
-            return False
-        # if the contextmanager catches GeneratorExit, then it is fine
-        if all(
-            check_handles_generator_exceptions(try_node)
-            for try_node in try_with_yield_nodes
-        ):
-            return False
-        return True
+        pass

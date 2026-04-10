@@ -29,19 +29,7 @@ class NamingStyle:
 
     @classmethod
     def get_regex(cls, name_type: str) -> Pattern[str]:
-        return {
-            "module": cls.MOD_NAME_RGX,
-            "const": cls.CONST_NAME_RGX,
-            "class": cls.CLASS_NAME_RGX,
-            "function": cls.DEFAULT_NAME_RGX,
-            "method": cls.DEFAULT_NAME_RGX,
-            "attr": cls.DEFAULT_NAME_RGX,
-            "argument": cls.DEFAULT_NAME_RGX,
-            "variable": cls.DEFAULT_NAME_RGX,
-            "class_attribute": cls.CLASS_ATTRIBUTE_RGX,
-            "class_const": cls.CONST_NAME_RGX,
-            "inlinevar": cls.COMP_VAR_RGX,
-        }[name_type]
+        pass
 
 
 class SnakeCaseStyle(NamingStyle):

@@ -40,20 +40,13 @@ class BaseWriter:
         try to call 'stream.write' with it, but give it back encoded using
         the given encoding if it fails
         """
-        if not encoding:
-            encoding = getattr(stream, "encoding", "UTF-8")
-        self.encoding = encoding or "UTF-8"
-        self.out = stream
-        self.begin_format()
-        layout.accept(self)
-        self.end_format()
+        pass
 
     def format_children(self, layout: EvaluationSection | Paragraph | Section) -> None:
         """Recurse on the layout children and call their accept method
         (see the Visitor pattern).
         """
-        for child in getattr(layout, "children", ()):
-            child.accept(self)
+        pass
 
     def writeln(self, string: str = "") -> None:
         """Write a line in the output buffer."""
@@ -65,7 +58,7 @@ class BaseWriter:
 
     def begin_format(self) -> None:
         """Begin to format a layout."""
-        self.section = 0
+        pass
 
     def end_format(self) -> None:
         """Finished formatting a layout."""
@@ -75,17 +68,7 @@ class BaseWriter:
 
         return an aligned list of lists containing table cells values as string
         """
-        result: list[list[str]] = [[]]
-        cols = table.cols
-        for cell in self.compute_content(table):
-            if cols == 0:
-                result.append([])
-                cols = table.cols
-            cols -= 1
-            result[-1].append(cell)
-        # fill missing cells
-        result[-1] += [""] * (cols - len(result[-1]))
-        return result
+        pass
 
     def compute_content(self, layout: BaseLayout) -> Iterator[str]:
         """Trick to compute the formatting of children layout before actually
@@ -93,15 +76,4 @@ class BaseWriter:
 
         return an iterator on strings (one for each child element)
         """
-        # Patch the underlying output stream with a fresh-generated stream,
-        # which is used to store a temporary representation of a child
-        # node.
-        out = self.out
-        try:
-            for child in layout.children:
-                stream = StringIO()
-                self.out = stream
-                child.accept(self)
-                yield stream.getvalue()
-        finally:
-            self.out = out
+        pass

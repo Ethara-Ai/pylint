@@ -117,10 +117,7 @@ class ClassDiagram(Figure, FilterMixIn):
         self, from_object: DiagramEntity, relation_type: str
     ) -> Relationship:
         """Return a relationship or None."""
-        for rel in self.relationships.get(relation_type, ()):
-            if rel.from_object is from_object:
-                return rel
-        raise KeyError(relation_type)
+        pass
 
     def get_attrs(self, node: nodes.ClassDef) -> list[str]:
         """Return visible attributes, possibly with class name."""
@@ -219,10 +216,7 @@ class ClassDiagram(Figure, FilterMixIn):
 
     def classe(self, name: str) -> ClassEntity:
         """Return a class by its name, raise KeyError if not found."""
-        for klass in self.classes():
-            if klass.node.name == name:
-                return klass
-        raise KeyError(name)
+        pass
 
     def extract_relationships(self) -> None:
         """Extract relationships between nodes in the diagram."""
@@ -305,10 +299,7 @@ class PackageDiagram(ClassDiagram):
 
     def module(self, name: str) -> PackageEntity:
         """Return a module by its name, raise KeyError if not found."""
-        for mod in self.modules():
-            if mod.node.name == name:
-                return mod
-        raise KeyError(name)
+        pass
 
     def add_object(self, title: str, node: nodes.Module) -> None:
         """Create a diagram object."""
@@ -335,17 +326,7 @@ class PackageDiagram(ClassDiagram):
 
     def add_from_depend(self, node: nodes.ImportFrom, from_module: str) -> None:
         """Add dependencies created by from-imports."""
-        mod_name = node.root().name
-        package = self.module(mod_name).node
-        info = self.linker.module_info[package]
-
-        if from_module in info.depends:
-            return
-
-        if not in_type_checking_block(node):
-            info.depends.append(from_module)
-        elif from_module not in info.type_depends:
-            info.type_depends.append(from_module)
+        pass
 
     def extract_relationships(self) -> None:
         """Extract relationships between nodes in the diagram."""

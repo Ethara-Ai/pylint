@@ -28,24 +28,7 @@ class ConsiderTernaryExpressionChecker(BaseChecker):
     }
 
     def visit_if(self, node: nodes.If) -> None:
-        if isinstance(node.parent, nodes.If):
-            return
-
-        match node:
-            case nodes.If(body=[nodes.Assign() as bst], orelse=[nodes.Assign() as ost]):
-                pass
-            case _:
-                return
-
-        for bname, oname in zip(bst.targets, ost.targets):
-            if not (
-                isinstance(bname, nodes.AssignName)
-                and isinstance(oname, nodes.AssignName)
-                and bname.name == oname.name
-            ):
-                return
-
-        self.add_message("consider-ternary-expression", node=node)
+        pass
 
 
 def register(linter: PyLinter) -> None:

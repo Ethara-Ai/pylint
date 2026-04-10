@@ -32,20 +32,11 @@ class SetMembershipChecker(BaseChecker):
 
     @only_required_for_messages("use-set-for-membership")
     def visit_compare(self, node: nodes.Compare) -> None:
-        for op, comparator in node.ops:
-            if op == "in":
-                self._check_in_comparison(comparator)
+        pass
 
     def _check_in_comparison(self, comparator: nodes.NodeNG) -> None:
         """Checks for membership comparisons with in-place container objects."""
-        if not isinstance(comparator, nodes.BaseContainer) or isinstance(
-            comparator, nodes.Set
-        ):
-            return
-
-        # Heuristic - We need to be sure all items in set are hashable
-        if all(isinstance(item, nodes.Const) for item in comparator.elts):
-            self.add_message("use-set-for-membership", node=comparator)
+        pass
 
 
 def register(linter: PyLinter) -> None:

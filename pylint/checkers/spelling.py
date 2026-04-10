@@ -56,7 +56,7 @@ except ImportError:  # pragma: no cover
         chunkers: list[Chunker] | None = None,  # pylint: disable=unused-argument
         filters: list[Filter] | None = None,  # pylint: disable=unused-argument
     ) -> Filter:
-        return Filter()
+        pass
 
 
 def _get_enchant_dicts() -> list[tuple[Any, enchant.ProviderDesc]]:
@@ -91,7 +91,7 @@ class WordsWithDigitsFilter(Filter):  # type: ignore[misc]
     """Skips words with digits."""
 
     def _skip(self, word: str) -> bool:
-        return any(char.isdigit() for char in word)
+        pass
 
 
 class WordsWithUnderscores(Filter):  # type: ignore[misc]
@@ -101,7 +101,7 @@ class WordsWithUnderscores(Filter):  # type: ignore[misc]
     """
 
     def _skip(self, word: str) -> bool:
-        return "_" in word
+        pass
 
 
 class RegExFilter(Filter):  # type: ignore[misc]
@@ -114,7 +114,7 @@ class RegExFilter(Filter):  # type: ignore[misc]
     _pattern: Pattern[str]
 
     def _skip(self, word: str) -> bool:
-        return bool(self._pattern.match(word))
+        pass
 
 
 class CamelCasedWord(RegExFilter):
@@ -173,16 +173,7 @@ class ForwardSlashChunker(Chunker):  # type: ignore[misc]
             return pre_text, 0
 
     def _next(self) -> tuple[str, Literal[0]]:
-        while True:
-            if "/" not in self._text:
-                return self._text, 0
-            pre_text, post_text = self._text.split("/", 1)
-            if not (pre_text and post_text):
-                break
-            if not (pre_text[-1].isalpha() and post_text[0].isalpha()):
-                raise StopIteration()
-            self._text = pre_text + " " + post_text
-        raise StopIteration()
+        pass
 
 
 CODE_FLANKED_IN_BACKTICK_REGEX = re.compile(r"(\s|^)(`{1,2})([^`]+)(\2)([^`]|$)")
@@ -196,7 +187,7 @@ def _strip_code_flanked_in_backticks(line: str) -> str:
     """
 
     def replace_code_but_leave_surrounding_characters(match_obj: re.Match[str]) -> str:
-        return match_obj.group(1) + match_obj.group(5)
+        pass
 
     return CODE_FLANKED_IN_BACKTICK_REGEX.sub(
         replace_code_but_leave_surrounding_characters, line
@@ -291,49 +282,7 @@ class SpellingChecker(BaseTokenChecker):
     )
 
     def open(self) -> None:
-        self.initialized = False
-        if not PYENCHANT_AVAILABLE:
-            return
-        dict_name = self.linter.config.spelling_dict
-        if not dict_name:
-            return
-
-        self.ignore_list = [
-            w.strip() for w in self.linter.config.spelling_ignore_words.split(",")
-        ]
-        # "param" appears in docstring in param description and
-        # "pylint" appears in comments in pylint pragmas.
-        self.ignore_list.extend(["param", "pylint"])
-
-        self.ignore_comment_directive_list = [
-            w.strip()
-            for w in self.linter.config.spelling_ignore_comment_directives.split(",")
-        ]
-
-        if self.linter.config.spelling_private_dict_file:
-            self.spelling_dict = enchant.DictWithPWL(
-                dict_name, self.linter.config.spelling_private_dict_file
-            )
-        else:
-            self.spelling_dict = enchant.Dict(dict_name)
-
-        if self.linter.config.spelling_store_unknown_words:
-            self.unknown_words: set[str] = set()
-
-        self.tokenizer = get_tokenizer(
-            dict_name,
-            chunkers=[ForwardSlashChunker],
-            filters=[
-                EmailFilter,
-                URLFilter,
-                WikiWordFilter,
-                WordsWithDigitsFilter,
-                WordsWithUnderscores,
-                CamelCasedWord,
-                SphinxDirectives,
-            ],
-        )
-        self.initialized = True
+        pass
 
     # pylint: disable = too-many-statements
     def _check_spelling(self, msgid: str, line: str, line_num: int) -> None:
@@ -438,17 +387,17 @@ class SpellingChecker(BaseTokenChecker):
 
     @only_required_for_messages("wrong-spelling-in-docstring")
     def visit_module(self, node: nodes.Module) -> None:
-        self._check_docstring(node)
+        pass
 
     @only_required_for_messages("wrong-spelling-in-docstring")
     def visit_classdef(self, node: nodes.ClassDef) -> None:
-        self._check_docstring(node)
+        pass
 
     @only_required_for_messages("wrong-spelling-in-docstring")
     def visit_functiondef(
         self, node: nodes.FunctionDef | nodes.AsyncFunctionDef
     ) -> None:
-        self._check_docstring(node)
+        pass
 
     visit_asyncfunctiondef = visit_functiondef
 
@@ -459,14 +408,7 @@ class SpellingChecker(BaseTokenChecker):
         ),
     ) -> None:
         """Check if the node has any spelling errors."""
-        if not self.initialized:
-            return
-        if not node.doc_node:
-            return
-        start_line = node.lineno + 1
-        # Go through lines of docstring
-        for idx, line in enumerate(node.doc_node.value.splitlines()):
-            self._check_spelling("wrong-spelling-in-docstring", line, start_line + idx)
+        pass
 
 
 def register(linter: PyLinter) -> None:

@@ -46,23 +46,13 @@ class MisplacedComparisonConstantChecker(BaseChecker):
         right: nodes.NodeNG,
         operator: str,
     ) -> None:
-        if isinstance(right, nodes.Const):
-            return
-        operator = REVERSED_COMPS.get(operator, operator)
-        suggestion = f"{right.as_string()} {operator} {left.value!r}"
-        self.add_message("misplaced-comparison-constant", node=node, args=(suggestion,))
+        pass
 
     @utils.only_required_for_messages("misplaced-comparison-constant")
     def visit_compare(self, node: nodes.Compare) -> None:
         # NOTE: this checker only works with binary comparisons like 'x == 42'
         # but not 'x == y == 42'
-        if len(node.ops) != 1:
-            return
-
-        left = node.left
-        operator, right = node.ops[0]
-        if operator in COMPARISON_OPERATORS and isinstance(left, nodes.Const):
-            self._check_misplaced_constant(node, left, right, operator)
+        pass
 
 
 def register(linter: PyLinter) -> None:

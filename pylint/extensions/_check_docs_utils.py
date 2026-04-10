@@ -25,7 +25,7 @@ def space_indentation(s: str) -> int:
     :rtype: int
     :return: number of leading spaces
     """
-    return len(s) - len(s.lstrip(" "))
+    pass
 
 
 def get_setters_property_name(node: nodes.FunctionDef) -> str | None:
@@ -38,12 +38,7 @@ def get_setters_property_name(node: nodes.FunctionDef) -> str | None:
     :returns: The name of the property that the node is a setter for,
         or None if one could not be found.
     """
-    decorators = node.decorators.nodes if node.decorators else []
-    for decorator in decorators:
-        match decorator:
-            case nodes.Attribute(attrname="setter", expr=nodes.Name(name=name)):
-                return name  # type: ignore[no-any-return]
-    return None
+    pass
 
 
 def get_setters_property(node: nodes.FunctionDef) -> nodes.FunctionDef | None:
@@ -56,18 +51,7 @@ def get_setters_property(node: nodes.FunctionDef) -> nodes.FunctionDef | None:
     :returns: The node relating to the property of the given setter node,
         or None if one could not be found.
     """
-    property_ = None
-
-    property_name = get_setters_property_name(node)
-    class_node = utils.node_frame_class(node)
-    if property_name and class_node:
-        class_attrs: list[nodes.FunctionDef] = class_node.getattr(node.name)
-        for attr in class_attrs:
-            if utils.decorated_with_property(attr):
-                property_ = attr
-                break
-
-    return property_
+    pass
 
 
 def returns_something(return_node: nodes.Return) -> bool:
@@ -80,22 +64,15 @@ def returns_something(return_node: nodes.Return) -> bool:
     :return: True if the return node returns a value other than None,
         False otherwise.
     """
-    returns = return_node.value
-    return not (
-        returns is None or (isinstance(returns, nodes.Const) and returns.value is None)
-    )
+    pass
 
 
 def _get_raise_target(node: nodes.NodeNG) -> nodes.NodeNG | UninferableBase | None:
-    match node.exc:
-        case nodes.Call(func=nodes.Name() | nodes.Attribute() as func):
-            return utils.safe_infer(func)
-    return None
+    pass
 
 
 def _split_multiple_exc_types(target: str) -> list[str]:
-    delimiters = r"(\s*,(?:\s*or\s)?\s*|\s+or\s+)"
-    return re.split(delimiters, target)
+    pass
 
 
 def possible_exc_types(node: nodes.NodeNG) -> set[nodes.ClassDef]:
@@ -109,67 +86,17 @@ def possible_exc_types(node: nodes.NodeNG) -> set[nodes.ClassDef]:
 
     :returns: A list of exception types possibly raised by :param:`node`.
     """
-    exceptions = []
-    if isinstance(node.exc, nodes.Name):
-        inferred = utils.safe_infer(node.exc)
-        if inferred:
-            exceptions = [inferred]
-    elif node.exc is None:
-        handler = node.parent
-        while handler and not isinstance(handler, nodes.ExceptHandler):
-            handler = handler.parent
-
-        if handler and handler.type:
-            try:
-                for exception in astroid.unpack_infer(handler.type):
-                    if not isinstance(exception, UninferableBase):
-                        exceptions.append(exception)
-            except astroid.InferenceError:
-                pass
-    else:
-        match target := _get_raise_target(node):
-            case nodes.ClassDef():
-                exceptions = [target]
-            case nodes.FunctionDef():
-                for ret in target.nodes_of_class(nodes.Return):
-                    if ret.value is None:
-                        continue
-                    if ret.frame() != target:
-                        # return from inner function - ignore it
-                        continue
-
-                    val = utils.safe_infer(ret.value)
-                    if val and utils.inherit_from_std_ex(val):
-                        match val:
-                            case nodes.ClassDef():
-                                exceptions.append(val)
-                            case astroid.Instance():
-                                exceptions.append(val.getattr("__class__")[0])
-
-    try:
-        return {
-            exc
-            for exc in exceptions
-            if not utils.node_ignores_exception(node, exc.name)
-        }
-    except astroid.InferenceError:
-        return set()
+    pass
 
 
 def _is_ellipsis(node: nodes.NodeNG) -> bool:
-    return isinstance(node, nodes.Const) and node.value == Ellipsis
+    pass
 
 
 def _merge_annotations(
     annotations: Iterable[nodes.NodeNG], comment_annotations: Iterable[nodes.NodeNG]
 ) -> Iterable[nodes.NodeNG | None]:
-    for ann, comment_ann in itertools.zip_longest(annotations, comment_annotations):
-        if ann and not _is_ellipsis(ann):
-            yield ann
-        elif comment_ann and not _is_ellipsis(comment_ann):
-            yield comment_ann
-        else:
-            yield None
+    pass
 
 
 def _annotations_list(args_node: nodes.Arguments) -> list[nodes.NodeNG]:
@@ -184,94 +111,17 @@ def _annotations_list(args_node: nodes.Arguments) -> list[nodes.NodeNG]:
     :param args_node: The node to get the annotations for.
     :returns: The annotations.
     """
-    plain_annotations = args_node.annotations or ()
-    func_comment_annotations = args_node.parent.type_comment_args or ()
-    comment_annotations = args_node.type_comment_posonlyargs
-    comment_annotations += args_node.type_comment_args or []
-    comment_annotations += args_node.type_comment_kwonlyargs
-    return list(
-        _merge_annotations(
-            plain_annotations,
-            _merge_annotations(func_comment_annotations, comment_annotations),
-        )
-    )
+    pass
 
 
 def args_with_annotation(args_node: nodes.Arguments) -> set[str]:
-    result = set()
-    annotations = _annotations_list(args_node)
-    annotation_offset = 0
-
-    if args_node.posonlyargs:
-        posonlyargs_annotations = args_node.posonlyargs_annotations
-        if not any(args_node.posonlyargs_annotations):
-            num_args = len(args_node.posonlyargs)
-            posonlyargs_annotations = annotations[
-                annotation_offset : annotation_offset + num_args
-            ]
-            annotation_offset += num_args
-
-        for arg, annotation in zip(args_node.posonlyargs, posonlyargs_annotations):
-            if annotation:
-                result.add(arg.name)
-
-    if args_node.args:
-        num_args = len(args_node.args)
-        for arg, annotation in zip(
-            args_node.args,
-            annotations[annotation_offset : annotation_offset + num_args],
-        ):
-            if annotation:
-                result.add(arg.name)
-
-        annotation_offset += num_args
-
-    if args_node.vararg:
-        if args_node.varargannotation:
-            result.add(args_node.vararg)
-        elif len(annotations) > annotation_offset and annotations[annotation_offset]:
-            result.add(args_node.vararg)
-            annotation_offset += 1
-
-    if args_node.kwonlyargs:
-        kwonlyargs_annotations = args_node.kwonlyargs_annotations
-        if not any(args_node.kwonlyargs_annotations):
-            num_args = len(args_node.kwonlyargs)
-            kwonlyargs_annotations = annotations[
-                annotation_offset : annotation_offset + num_args
-            ]
-            annotation_offset += num_args
-
-        for arg, annotation in zip(args_node.kwonlyargs, kwonlyargs_annotations):
-            if annotation:
-                result.add(arg.name)
-
-    if args_node.kwarg:
-        if args_node.kwargannotation:
-            result.add(args_node.kwarg)
-        elif len(annotations) > annotation_offset and annotations[annotation_offset]:
-            result.add(args_node.kwarg)
-            annotation_offset += 1
-
-    return result
+    pass
 
 
 def docstringify(
     docstring: nodes.Const | None, default_type: str = "default"
 ) -> Docstring:
-    best_match = (0, DOCSTRING_TYPES.get(default_type, Docstring)(docstring))
-    for docstring_type in (
-        SphinxDocstring,
-        EpytextDocstring,
-        GoogleDocstring,
-        NumpyDocstring,
-    ):
-        instance = docstring_type(docstring)
-        matching_sections = instance.matching_sections()
-        if matching_sections > best_match[0]:
-            best_match = (matching_sections, instance)
-
-    return best_match[1]
+    pass
 
 
 class Docstring:
@@ -298,37 +148,37 @@ class Docstring:
 
     def matching_sections(self) -> int:
         """Returns the number of matching docstring sections."""
-        return 0
+        pass
 
     def exceptions(self) -> set[str]:
-        return set()
+        pass
 
     def has_params(self) -> bool:
-        return False
+        pass
 
     def has_returns(self) -> bool:
-        return False
+        pass
 
     def has_rtype(self) -> bool:
-        return False
+        pass
 
     def has_property_returns(self) -> bool:
-        return False
+        pass
 
     def has_property_type(self) -> bool:
-        return False
+        pass
 
     def has_yields(self) -> bool:
-        return False
+        pass
 
     def has_yields_type(self) -> bool:
-        return False
+        pass
 
     def match_param_docs(self) -> tuple[set[str], set[str]]:
-        return set(), set()
+        pass
 
     def params_documented_elsewhere(self) -> bool:
-        return self.re_for_parameters_see.search(self.doc) is not None
+        pass
 
 
 class SphinxDocstring(Docstring):
@@ -409,73 +259,28 @@ class SphinxDocstring(Docstring):
 
     def matching_sections(self) -> int:
         """Returns the number of matching docstring sections."""
-        return sum(
-            bool(i)
-            for i in (
-                self.re_param_in_docstring.search(self.doc),
-                self.re_raise_in_docstring.search(self.doc),
-                self.re_rtype_in_docstring.search(self.doc),
-                self.re_returns_in_docstring.search(self.doc),
-                self.re_property_type_in_docstring.search(self.doc),
-            )
-        )
+        pass
 
     def exceptions(self) -> set[str]:
-        types: set[str] = set()
-
-        for match in re.finditer(self.re_raise_in_docstring, self.doc):
-            raise_type = match.group(1)
-            types.update(_split_multiple_exc_types(raise_type))
-
-        return types
+        pass
 
     def has_params(self) -> bool:
-        if not self.doc:
-            return False
-
-        return self.re_param_in_docstring.search(self.doc) is not None
+        pass
 
     def has_returns(self) -> bool:
-        if not self.doc:
-            return False
-
-        return bool(self.re_returns_in_docstring.search(self.doc))
+        pass
 
     def has_rtype(self) -> bool:
-        if not self.doc:
-            return False
-
-        return bool(self.re_rtype_in_docstring.search(self.doc))
+        pass
 
     def has_property_returns(self) -> bool:
-        if not self.doc:
-            return False
-
-        # The summary line is the return doc,
-        # so the first line must not be a known directive.
-        return not self.doc.lstrip().startswith(":")
+        pass
 
     def has_property_type(self) -> bool:
-        if not self.doc:
-            return False
-
-        return bool(self.re_property_type_in_docstring.search(self.doc))
+        pass
 
     def match_param_docs(self) -> tuple[set[str], set[str]]:
-        params_with_doc = set()
-        params_with_type = set()
-
-        for match in re.finditer(self.re_param_in_docstring, self.doc):
-            name = match.group(2)
-            # Remove escape characters necessary for asterisks
-            name = name.replace("\\", "")
-            params_with_doc.add(name)
-            param_type = match.group(1)
-            if param_type is not None:
-                params_with_type.add(name)
-
-        params_with_type.update(re.findall(self.re_type_in_docstring, self.doc))
-        return params_with_doc, params_with_type
+        pass
 
 
 class EpytextDocstring(SphinxDocstring):
@@ -520,16 +325,7 @@ class EpytextDocstring(SphinxDocstring):
     re_returns_in_docstring = re.compile(r"@returns?:")
 
     def has_property_returns(self) -> bool:
-        if not self.doc:
-            return False
-
-        # If this is a property docstring, the summary is the return doc.
-        if self.has_property_type():
-            # The summary line is the return doc,
-            # so the first line must not be a known directive.
-            return not self.doc.lstrip().startswith("@")
-
-        return False
+        pass
 
 
 class GoogleDocstring(Docstring):
@@ -616,197 +412,52 @@ class GoogleDocstring(Docstring):
 
     def matching_sections(self) -> int:
         """Returns the number of matching docstring sections."""
-        return sum(
-            bool(i)
-            for i in (
-                self.re_param_section.search(self.doc),
-                self.re_raise_section.search(self.doc),
-                self.re_returns_section.search(self.doc),
-                self.re_yields_section.search(self.doc),
-                self.re_property_returns_line.search(self._first_line()),
-            )
-        )
+        pass
 
     def has_params(self) -> bool:
-        if not self.doc:
-            return False
-
-        return self.re_param_section.search(self.doc) is not None
+        pass
 
     def has_returns(self) -> bool:
-        if not self.doc:
-            return False
-
-        entries = self._parse_section(self.re_returns_section)
-        for entry in entries:
-            match = self.re_returns_line.match(entry)
-            if not match:
-                continue
-
-            return_desc = match.group(2)
-            if return_desc:
-                return True
-
-        return False
+        pass
 
     def has_rtype(self) -> bool:
-        if not self.doc:
-            return False
-
-        entries = self._parse_section(self.re_returns_section)
-        for entry in entries:
-            match = self.re_returns_line.match(entry)
-            if not match:
-                continue
-
-            return_type = match.group(1)
-            if return_type:
-                return True
-
-        return False
+        pass
 
     def has_property_returns(self) -> bool:
         # The summary line is the return doc,
         # so the first line must not be a known directive.
-        first_line = self._first_line()
-        return not bool(
-            self.re_param_section.search(first_line)
-            or self.re_raise_section.search(first_line)
-            or self.re_returns_section.search(first_line)
-            or self.re_yields_section.search(first_line)
-        )
+        pass
 
     def has_property_type(self) -> bool:
-        if not self.doc:
-            return False
-
-        return bool(self.re_property_returns_line.match(self._first_line()))
+        pass
 
     def has_yields(self) -> bool:
-        if not self.doc:
-            return False
-
-        entries = self._parse_section(self.re_yields_section)
-        for entry in entries:
-            match = self.re_yields_line.match(entry)
-            if not match:
-                continue
-
-            yield_desc = match.group(2)
-            if yield_desc:
-                return True
-
-        return False
+        pass
 
     def has_yields_type(self) -> bool:
-        if not self.doc:
-            return False
-
-        entries = self._parse_section(self.re_yields_section)
-        for entry in entries:
-            match = self.re_yields_line.match(entry)
-            if not match:
-                continue
-
-            yield_type = match.group(1)
-            if yield_type:
-                return True
-
-        return False
+        pass
 
     def exceptions(self) -> set[str]:
-        types: set[str] = set()
-
-        entries = self._parse_section(self.re_raise_section)
-        for entry in entries:
-            match = self.re_raise_line.match(entry)
-            if not match:
-                continue
-
-            exc_type = match.group(1)
-            exc_desc = match.group(2)
-            if exc_desc:
-                types.update(_split_multiple_exc_types(exc_type))
-
-        return types
+        pass
 
     def match_param_docs(self) -> tuple[set[str], set[str]]:
-        params_with_doc: set[str] = set()
-        params_with_type: set[str] = set()
-
-        entries = self._parse_section(self.re_param_section)
-        entries.extend(self._parse_section(self.re_keyword_param_section))
-        for entry in entries:
-            match = self.re_param_line.match(entry)
-            if not match:
-                continue
-
-            param_name = match.group(1)
-            # Remove escape characters necessary for asterisks
-            param_name = param_name.replace("\\", "")
-
-            param_type = match.group(2)
-            param_desc = match.group(3)
-
-            if param_type:
-                params_with_type.add(param_name)
-
-            if param_desc:
-                params_with_doc.add(param_name)
-
-        return params_with_doc, params_with_type
+        pass
 
     def _first_line(self) -> str:
-        return self.doc.lstrip().split("\n", 1)[0]
+        pass
 
     @staticmethod
     def min_section_indent(section_match: re.Match[str]) -> int:
-        return len(section_match.group(1)) + 1
+        pass
 
     @staticmethod
     def _is_section_header(_: str) -> bool:
         # Google parsing does not need to detect section headers,
         # because it works off of indentation level only
-        return False
+        pass
 
     def _parse_section(self, section_re: re.Pattern[str]) -> list[str]:
-        section_match = section_re.search(self.doc)
-        if section_match is None:
-            return []
-
-        min_indentation = self.min_section_indent(section_match)
-
-        entries: list[str] = []
-        entry: list[str] = []
-        is_first = True
-        for line in section_match.group(2).splitlines():
-            if not line.strip():
-                continue
-            indentation = space_indentation(line)
-            if indentation < min_indentation:
-                break
-
-            # The first line after the header defines the minimum
-            # indentation.
-            if is_first:
-                min_indentation = indentation
-                is_first = False
-
-            if indentation == min_indentation:
-                if self._is_section_header(line):
-                    break
-                # Lines with minimum indentation must contain the beginning
-                # of a new parameter documentation.
-                if entry:
-                    entries.append("\n".join(entry))
-                    entry = []
-
-            entry.append(line)
-
-        if entry:
-            entries.append("\n".join(entry))
-
-        return entries
+        pass
 
 
 class NumpyDocstring(GoogleDocstring):
@@ -879,53 +530,15 @@ class NumpyDocstring(GoogleDocstring):
 
     def match_param_docs(self) -> tuple[set[str], set[str]]:
         """Matches parameter documentation section to parameter documentation rules."""
-        params_with_doc = set()
-        params_with_type = set()
-
-        entries = self._parse_section(self.re_param_section)
-        entries.extend(self._parse_section(self.re_keyword_param_section))
-        for entry in entries:
-            match = self.re_param_line.match(entry)
-            if not match:
-                continue
-
-            # check if parameter has description only
-            re_only_desc = re.match(r"\s*(\*{0,2}\w+)\s*:?\n\s*\w*$", entry)
-            if re_only_desc:
-                param_name = match.group("param_name")
-                param_desc = match.group("param_type")
-                param_type = None
-            else:
-                param_name = match.group("param_name")
-                param_type = match.group("param_type")
-                param_desc = match.group("param_desc")
-                # The re_param_line pattern needs to match multi-line which removes the ability
-                # to match a single line description like 'arg : a number type.'
-                # We are not trying to determine whether 'a number type' is correct typing
-                # but we do accept it as typing as it is in the place where typing
-                # should be
-                if param_type is None and re.match(r"\s*(\*{0,2}\w+)\s*:.+$", entry):
-                    param_type = param_desc
-                # If the description is "" but we have a type description
-                # we consider the description to be the type
-                if not param_desc and param_type:
-                    param_desc = param_type
-
-            if param_type:
-                params_with_type.add(param_name)
-
-            if param_desc:
-                params_with_doc.add(param_name)
-
-        return params_with_doc, params_with_type
+        pass
 
     @staticmethod
     def min_section_indent(section_match: re.Match[str]) -> int:
-        return len(section_match.group(1))
+        pass
 
     @staticmethod
     def _is_section_header(line: str) -> bool:
-        return bool(re.match(r"\s*-+$", line))
+        pass
 
 
 DOCSTRING_TYPES = {

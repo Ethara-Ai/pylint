@@ -31,18 +31,12 @@ class VNode:
     def accept(  # noqa: PYI019
         self: _VNodeT, visitor: BaseWriter, *args: Any, **kwargs: Any
     ) -> None:
-        func: VisitLeaveFunction[_VNodeT] = getattr(
-            visitor, f"visit_{self.visitor_name}"
-        )
-        return func(self, *args, **kwargs)
+        pass
 
     def leave(  # noqa: PYI019
         self: _VNodeT, visitor: BaseWriter, *args: Any, **kwargs: Any
     ) -> None:
-        func: VisitLeaveFunction[_VNodeT] = getattr(
-            visitor, f"leave_{self.visitor_name}"
-        )
-        return func(self, *args, **kwargs)
+        pass
 
 
 class BaseLayout(VNode):

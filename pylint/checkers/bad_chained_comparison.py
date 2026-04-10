@@ -36,24 +36,10 @@ class BadChainedComparisonChecker(BaseChecker):
 
     def _has_diff_semantic_groups(self, operators: list[str]) -> bool:
         # Check if comparison operators are in the same semantic group
-        for semantic_group in (COMPARISON_OP, IDENTITY_OP, MEMBERSHIP_OP):
-            if operators[0] in semantic_group:
-                group = semantic_group
-        return not all(o in group for o in operators)
+        pass
 
     def visit_compare(self, node: nodes.Compare) -> None:
-        operators = sorted({op[0] for op in node.ops})
-        if self._has_diff_semantic_groups(operators):
-            num_parts = f"{len(node.ops)}"
-            incompatibles = (
-                ", ".join(f"'{o}'" for o in operators[:-1]) + f" and '{operators[-1]}'"
-            )
-            self.add_message(
-                "bad-chained-comparison",
-                node=node,
-                args=(num_parts, incompatibles),
-                confidence=HIGH,
-            )
+        pass
 
 
 def register(linter: PyLinter) -> None:

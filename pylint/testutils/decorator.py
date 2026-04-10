@@ -20,18 +20,6 @@ def set_config(**kwargs: Any) -> Callable[[Callable[..., None]], Callable[..., N
 
     def _wrapper(fun: Callable[..., None]) -> Callable[..., None]:
         @functools.wraps(fun)
-        def _forward(
-            self: CheckerTestCase, *args: Any, **test_function_kwargs: Any
-        ) -> None:
-            """Set option via argparse."""
-            for key, value in kwargs.items():
-                self.linter.set_option(key, value)
-
-            # Reopen checker in case, it may be interested in configuration change
-            self.checker.open()
-
-            fun(self, *args, **test_function_kwargs)
-
-        return _forward
+        pass
 
     return _wrapper

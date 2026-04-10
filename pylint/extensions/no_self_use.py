@@ -43,32 +43,16 @@ class NoSelfUseChecker(BaseChecker):
         """Check if the name handle an access to a class member
         if so, register it.
         """
-        if self._first_attrs and (
-            node.name == self._first_attrs[-1] or not self._first_attrs[-1]
-        ):
-            self._meth_could_be_func = False
+        pass
 
     def visit_functiondef(self, node: nodes.FunctionDef) -> None:
-        if not node.is_method():
-            return
-        self._meth_could_be_func = True
-        self._check_first_arg_for_type(node)
+        pass
 
     visit_asyncfunctiondef = visit_functiondef
 
     def _check_first_arg_for_type(self, node: nodes.FunctionDef) -> None:
         """Check the name of first argument."""
-        # pylint: disable=duplicate-code
-        if node.args.posonlyargs:
-            first_arg = node.args.posonlyargs[0].name
-        elif node.args.args:
-            first_arg = node.argnames()[0]
-        else:
-            first_arg = None
-        self._first_attrs.append(first_arg)
-        # static method
-        if node.type == "staticmethod":
-            self._first_attrs[-1] = None
+        pass
 
     def leave_functiondef(self, node: nodes.FunctionDef) -> None:
         """On method node, check if this method couldn't be a function.
@@ -76,35 +60,13 @@ class NoSelfUseChecker(BaseChecker):
         ignore class, static and abstract methods, initializer,
         methods overridden from a parent class.
         """
-        if node.is_method():
-            first = self._first_attrs.pop()
-            if first is None:
-                return
-            class_node = node.parent.frame()
-            if (
-                self._meth_could_be_func
-                and node.type == "method"
-                and node.name not in PYMETHODS
-                and not (
-                    node.is_abstract()
-                    or overrides_a_method(class_node, node.name)
-                    or decorated_with_property(node)
-                    or _has_bare_super_call(node)
-                    or is_protocol_class(class_node)
-                    or is_overload_stub(node)
-                )
-            ):
-                self.add_message("no-self-use", node=node, confidence=INFERENCE)
+        pass
 
     leave_asyncfunctiondef = leave_functiondef
 
 
 def _has_bare_super_call(fundef_node: nodes.FunctionDef) -> bool:
-    for call in fundef_node.nodes_of_class(nodes.Call):
-        match call:
-            case nodes.Call(func=nodes.Name(name="super"), args=[]):
-                return True
-    return False
+    pass
 
 
 def register(linter: PyLinter) -> None:

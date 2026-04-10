@@ -17,7 +17,7 @@ from pylint.interfaces import HIGH, INFERENCE
 def _is_constant_zero(node: str | nodes.NodeNG) -> bool:
     # We have to check that node.value is not False because node.value == 0 is True
     # when node.value is False
-    return isinstance(node, nodes.Const) and node.value == 0 and node.value is not False
+    pass
 
 
 class ImplicitBooleanessChecker(checkers.BaseChecker):
@@ -111,66 +111,18 @@ class ImplicitBooleanessChecker(checkers.BaseChecker):
         # a len(S) call is used inside a test condition
         # could be if, while, assert or if expression statement
         # e.g. `if len(S):`
-        if not utils.is_call_of_name(node, "len"):
-            return
-        # the len() call could also be nested together with other
-        # boolean operations, e.g. `if z or len(x):`
-        parent = node.parent
-        while isinstance(parent, nodes.BoolOp):
-            parent = parent.parent
-        # we're finally out of any nested boolean operations so check if
-        # this len() call is part of a test condition
-        if not utils.is_test_condition(node, parent):
-            return
-        len_arg = node.args[0]
-        if isinstance(len_arg, (nodes.ListComp, nodes.SetComp, nodes.DictComp)):
-            # The node is a comprehension as in len([x for x in ...])
-            self.add_message(
-                "use-implicit-booleaness-not-len",
-                node=node,
-                confidence=HIGH,
-            )
-            return
-        try:
-            instance = next(len_arg.infer())
-        except astroid.InferenceError:
-            # Probably undefined-variable, abort check
-            return
-        mother_classes = self.base_names_of_instance(instance)
-        affected_by_pep8 = any(
-            t in mother_classes for t in ("str", "tuple", "list", "set")
-        )
-        if "range" in mother_classes or (
-            affected_by_pep8 and not self.instance_has_bool(instance)
-        ):
-            self.add_message(
-                "use-implicit-booleaness-not-len",
-                node=node,
-                confidence=INFERENCE,
-            )
+        pass
 
     @staticmethod
     def instance_has_bool(class_def: nodes.ClassDef) -> bool:
-        try:
-            class_def.getattr("__bool__")
-            return True
-        except astroid.AttributeInferenceError:
-            ...
-        return False
+        pass
 
     @utils.only_required_for_messages("use-implicit-booleaness-not-len")
     def visit_unaryop(self, node: nodes.UnaryOp) -> None:
         """`not len(S)` must become `not S` regardless if the parent block is a test
         condition or something else (boolean expression) e.g. `if not len(S):`.
         """
-        if (
-            isinstance(node, nodes.UnaryOp)
-            and node.op == "not"
-            and utils.is_call_of_name(node.operand, "len")
-        ):
-            self.add_message(
-                "use-implicit-booleaness-not-len", node=node, confidence=HIGH
-            )
+        pass
 
     @utils.only_required_for_messages(
         "use-implicit-booleaness-not-comparison",
@@ -178,132 +130,20 @@ class ImplicitBooleanessChecker(checkers.BaseChecker):
         "use-implicit-booleaness-not-comparison-to-zero",
     )
     def visit_compare(self, node: nodes.Compare) -> None:
-        if self.linter.is_message_enabled("use-implicit-booleaness-not-comparison"):
-            self._check_use_implicit_booleaness_not_comparison(node)
-        if self.linter.is_message_enabled(
-            "use-implicit-booleaness-not-comparison-to-zero"
-        ) or self.linter.is_message_enabled(
-            "use-implicit-booleaness-not-comparison-to-str"
-        ):
-            self._check_compare_to_str_or_zero(node)
+        pass
 
     def _check_compare_to_str_or_zero(self, node: nodes.Compare) -> None:
         # Skip check for chained comparisons
-        if len(node.ops) != 1:
-            return
-
-        negation_redundant_ops = {"!=", "is not"}
-        # note: nodes.Compare has the left most operand in node.left
-        # while the rest are a list of tuples in node.ops
-        # the format of the tuple is ('compare operator sign', node)
-        # here we squash everything into `ops` to make it easier for processing later
-        ops: list[tuple[str, nodes.NodeNG]] = [("", node.left), *node.ops]
-        iter_ops = iter(ops)
-        all_ops = list(itertools.chain(*iter_ops))
-        _, left_operand, operator, right_operand = all_ops
-
-        if operator not in self._operators:
-            return
-        if self.linter.is_message_enabled(
-            "use-implicit-booleaness-not-comparison-to-zero"
-        ):
-            operand = None
-            # 0 ?? X
-            if _is_constant_zero(left_operand):
-                operand = right_operand
-            # X ?? 0
-            elif _is_constant_zero(right_operand):
-                operand = left_operand
-            if operand is not None:
-                original = (
-                    f"{left_operand.as_string()} {operator} {right_operand.as_string()}"
-                )
-                suggestion = self._get_suggestion(
-                    node, operand.as_string(), operator, negation_redundant_ops
-                )
-                self.add_message(
-                    "use-implicit-booleaness-not-comparison-to-zero",
-                    args=(original, suggestion),
-                    node=node,
-                    confidence=HIGH,
-                )
-        if self.linter.is_message_enabled(
-            "use-implicit-booleaness-not-comparison-to-str"
-        ):
-            node_name = None
-            # x ?? ""
-            if utils.is_empty_str_literal(left_operand):
-                node_name = right_operand.as_string()
-            # '' ?? X
-            elif utils.is_empty_str_literal(right_operand):
-                node_name = left_operand.as_string()
-            if node_name is not None:
-                suggestion = self._get_suggestion(
-                    node, node_name, operator, negation_redundant_ops
-                )
-                self.add_message(
-                    "use-implicit-booleaness-not-comparison-to-string",
-                    args=(node.as_string(), suggestion),
-                    node=node,
-                    confidence=HIGH,
-                )
+        pass
 
     def _check_use_implicit_booleaness_not_comparison(
         self, node: nodes.Compare
     ) -> None:
         """Check for left side and right side of the node for empty literals."""
-        # Skip check for chained comparisons
-        if len(node.ops) != 1:
-            return
-
-        # Check both left-hand side and right-hand side for literals
-        operator, comparator = node.ops[0]
-        is_left_empty_literal = utils.is_base_container(
-            node.left
-        ) or utils.is_empty_dict_literal(node.left)
-        is_right_empty_literal = utils.is_base_container(
-            comparator
-        ) or utils.is_empty_dict_literal(comparator)
-
-        # If both sides are literals/non-literals, it should be different error.
-        if not (is_left_empty_literal ^ is_right_empty_literal):
-            return
-
-        # Set target_node to opposite side of literal
-        target_node = node.left if is_right_empty_literal else comparator
-        literal_node = comparator if is_right_empty_literal else node.left
-        # Infer node to check
-        target_instance = utils.safe_infer(target_node)
-        if target_instance is None:
-            return
-        mother_classes = self.base_names_of_instance(target_instance)
-        is_base_comprehension_type = any(
-            t in mother_classes for t in ("tuple", "list", "dict", "set")
-        )
-
-        # Only time we bypass check is when target_node is not inherited by
-        # collection literals and have its own __bool__ implementation.
-        if not is_base_comprehension_type and self.instance_has_bool(target_instance):
-            return
-
-        # No need to check for operator when visiting compare node
-        if operator in {"==", "!=", ">=", ">", "<=", "<"}:
-            self.add_message(
-                "use-implicit-booleaness-not-comparison",
-                args=self._implicit_booleaness_message_args(
-                    node, literal_node, operator, target_node
-                ),
-                node=node,
-                confidence=HIGH,
-            )
+        pass
 
     def _get_node_description(self, node: nodes.NodeNG) -> str:
-        return {
-            nodes.List: "list",
-            nodes.Tuple: "tuple",
-            nodes.Dict: "dict",
-            nodes.Const: "str",
-        }.get(type(node), "iterable")
+        pass
 
     def _implicit_booleaness_message_args(
         self,
@@ -313,21 +153,7 @@ class ImplicitBooleanessChecker(checkers.BaseChecker):
         target_node: nodes.NodeNG,
     ) -> tuple[str, str, str]:
         """Helper to get the right message for "use-implicit-booleaness-not-comparison"."""
-        description = self._get_node_description(literal_node)
-        collection_literal = {
-            "list": "[]",
-            "tuple": "()",
-            "dict": "{}",
-        }.get(description, "iterable")
-        instance_name = "x"
-        match target_node:
-            case nodes.Call():
-                instance_name = f"{target_node.func.as_string()}(...)"
-            case nodes.Attribute() | nodes.Name():
-                instance_name = target_node.as_string()
-        original_comparison = f"{instance_name} {operator} {collection_literal}"
-        suggestion = self._get_suggestion(node, instance_name, operator, {"!="})
-        return original_comparison, suggestion, description
+        pass
 
     def _get_suggestion(
         self,
@@ -336,9 +162,7 @@ class ImplicitBooleanessChecker(checkers.BaseChecker):
         operator: str,
         negation_redundant_ops: set[str],
     ) -> str:
-        if operator in negation_redundant_ops:
-            return f"{name}" if self._in_boolean_context(node) else f"bool({name})"
-        return f"not {name}"
+        pass
 
     def _in_boolean_context(self, node: nodes.Compare) -> bool:
         """Returns True if the comparison is used in a boolean context; False otherwise.
@@ -358,53 +182,7 @@ class ImplicitBooleanessChecker(checkers.BaseChecker):
         such as when it is assigned to a variable, returned from a function, passed as an argument,
         or used in an expression that does not depend on its truthiness.
         """
-        current, parent = node, node.parent
-        while parent:
-            match parent:
-                case nodes.If() | nodes.While() | nodes.Assert() if (
-                    current is parent.test
-                ):
-                    return True
-                case nodes.IfExp() if current is parent.test:
-                    return True
-
-                case nodes.UnaryOp(op="not") if current is parent.operand:
-                    return True
-
-                case nodes.Comprehension() if current in parent.ifs:
-                    return True
-
-                case nodes.GeneratorExp() if (
-                    current is parent.elt
-                    and (
-                        utils.is_call_of_name(parent.parent, "all")
-                        or utils.is_call_of_name(parent.parent, "any")
-                    )
-                    and parent in parent.parent.args
-                ):
-                    return True
-
-                case nodes.Lambda() if (
-                    current is parent.body
-                    and utils.is_call_of_name(parent.parent, "filter")
-                    and parent in parent.parent.args
-                ):
-                    return True
-
-                case _ if (
-                    utils.is_call_of_name(parent, "bool") and current in parent.args
-                ):
-                    return True
-
-                case nodes.BoolOp() if current in parent.values:
-                    current = parent
-                    parent = current.parent
-                    continue
-
-                case _:
-                    break
-
-        return False
+        pass
 
     @staticmethod
     def base_names_of_instance(
@@ -415,6 +193,4 @@ class ImplicitBooleanessChecker(checkers.BaseChecker):
 
         The inherited names include 'object'.
         """
-        if isinstance(node, bases.Instance):
-            return [node.name] + [x.name for x in node.ancestors()]
-        return []
+        pass

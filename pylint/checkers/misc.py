@@ -102,25 +102,7 @@ class EncodingChecker(BaseTokenChecker, BaseRawFileChecker):
     )
 
     def open(self) -> None:
-        super().open()
-
-        notes = "|".join(re.escape(note) for note in self.linter.config.notes)
-        if self.linter.config.notes_rgx:
-            notes += f"|{self.linter.config.notes_rgx}"
-
-        comment_regex = rf"#\s*(?P<msg>({notes})(?=(:|\s|\Z)).*?$)"
-        self._comment_fixme_pattern = re.compile(comment_regex, re.I)
-
-        # single line docstring like '''this''' or """this"""
-        docstring_regex = rf"((\"\"\")|(\'\'\'))\s*(?P<msg>({notes})(?=(:|\s|\Z)).*?)((\"\"\")|(\'\'\'))"
-        self._docstring_fixme_pattern = re.compile(docstring_regex, re.I)
-
-        # multiline docstrings which will be split into newlines
-        # so we do not need to look for quotes/double-quotes
-        multiline_docstring_regex = rf"^\s*(?P<msg>({notes})(?=(:|\s|\Z)).*$)"
-        self._multiline_docstring_fixme_pattern = re.compile(
-            multiline_docstring_regex, re.I
-        )
+        pass
 
     def _check_encoding(
         self, lineno: int, line: bytes, file_encoding: str

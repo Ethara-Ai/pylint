@@ -45,7 +45,7 @@ class MultiReporter:
 
     @property
     def out(self) -> TextIO | None:
-        return self.__out
+        pass
 
     @out.setter
     def out(self, output: TextIO | None = None) -> None:
@@ -54,26 +54,22 @@ class MultiReporter:
         This method is only provided for API parity with BaseReporter
         and should not be called with non-None values for 'output'.
         """
-        self.__out = None
-        if output is not None:
-            raise NotImplementedError("MultiReporter does not support direct output.")
+        pass
 
     def __del__(self) -> None:
         self.close_output_files()
 
     @property
     def path_strip_prefix(self) -> str:
-        return self._path_strip_prefix
+        pass
 
     @property
     def linter(self) -> PyLinter | None:
-        return self._linter
+        pass
 
     @linter.setter
     def linter(self, value: PyLinter) -> None:
-        self._linter = value
-        for rep in self._sub_reporters:
-            rep.linter = value
+        pass
 
     def handle_message(self, msg: Message) -> None:
         """Handle a new message triggered on the current file."""

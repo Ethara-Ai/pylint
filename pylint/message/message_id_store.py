@@ -49,11 +49,7 @@ class MessageIdStore:
             raise UnknownMessageError(msg) from e
 
     def get_msgid(self, symbol: str) -> str:
-        try:
-            return self.__symbol_to_msgid[symbol]
-        except KeyError as e:
-            msg = f"'{symbol}' is not stored in the message store."
-            raise UnknownMessageError(msg) from e
+        pass
 
     def register_message_definition(
         self, msgid: str, symbol: str, old_names: list[tuple[str, str]]

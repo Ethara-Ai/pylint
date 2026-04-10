@@ -35,20 +35,11 @@ class ConfusingConsecutiveElifChecker(BaseChecker):
 
     @only_required_for_messages("confusing-consecutive-elif")
     def visit_if(self, node: nodes.If) -> None:
-        body_ends_with_if = isinstance(
-            node.body[-1], nodes.If
-        ) and self._has_no_else_clause(node.body[-1])
-        if node.has_elif_block() and body_ends_with_if:
-            self.add_message("confusing-consecutive-elif", node=node.orelse[0])
+        pass
 
     @staticmethod
     def _has_no_else_clause(node: nodes.If) -> bool:
-        orelse = node.orelse
-        while orelse and isinstance(orelse[0], nodes.If):
-            orelse = orelse[0].orelse
-        if not orelse or isinstance(orelse[0], nodes.If):
-            return True
-        return False
+        pass
 
 
 def register(linter: PyLinter) -> None:

@@ -88,13 +88,7 @@ def _read_stdin() -> str:
 
 
 def _load_reporter_by_class(reporter_class: str) -> type[BaseReporter]:
-    qname = reporter_class
-    module_part = astroid.modutils.get_module_part(qname)
-    module = astroid.modutils.load_module_from_name(module_part)
-    class_name = qname.split(".")[-1]
-    klass = getattr(module, class_name)
-    assert issubclass(klass, BaseReporter), f"{klass} is not a BaseReporter"
-    return klass  # type: ignore[no-any-return]
+    pass
 
 
 # Python Linter class #########################################################
@@ -436,47 +430,10 @@ class PyLinter(
 
     def _load_reporters(self, reporter_names: str) -> None:
         """Load the reporters if they are available on _reporters."""
-        if not self._reporters:
-            return
-        sub_reporters = []
-        output_files = []
-        with contextlib.ExitStack() as stack:
-            for reporter_name in reporter_names.split(","):
-                reporter_name, *reporter_output = reporter_name.split(":", 1)
-
-                reporter = self._load_reporter_by_name(reporter_name)
-                sub_reporters.append(reporter)
-                if reporter_output:
-                    output_file = stack.enter_context(
-                        open(reporter_output[0], "w", encoding="utf-8")
-                    )
-                    reporter.out = output_file
-                    output_files.append(output_file)
-
-            # Extend the lifetime of all opened output files
-            close_output_files = stack.pop_all().close
-
-        if len(sub_reporters) > 1 or output_files:
-            self.set_reporter(
-                reporters.MultiReporter(
-                    sub_reporters,
-                    close_output_files,
-                )
-            )
-        else:
-            self.set_reporter(sub_reporters[0])
+        pass
 
     def _load_reporter_by_name(self, reporter_name: str) -> reporters.BaseReporter:
-        name = reporter_name.lower()
-        if name in self._reporters:
-            return self._reporters[name]()
-
-        try:
-            reporter_class = _load_reporter_by_class(reporter_name)
-        except (ImportError, AttributeError, AssertionError) as e:
-            raise exceptions.InvalidReporterError(name) from e
-
-        return reporter_class()
+        pass
 
     def set_reporter(
         self, reporter: reporters.BaseReporter | reporters.MultiReporter
@@ -525,10 +482,7 @@ class PyLinter(
 
         Leave messages in place as re-registering them is a no-op.
         """
-        for checker_name, checker, _ in checker_collection:
-            self._checkers[checker_name].remove(checker)
-            if checker.reports:
-                self.deregister_reports(checker)
+        pass
 
     def enable_fail_on_messages(self) -> None:
         """Enable 'fail on' msgs.
@@ -601,13 +555,7 @@ class PyLinter(
 
     def get_checker_names(self) -> list[str]:
         """Get all the checker names that this linter knows about."""
-        return sorted(
-            {
-                checker.name
-                for checker in self.get_checkers()
-                if checker.name != MAIN_CHECKER_NAME
-            }
-        )
+        pass
 
     def prepare_checkers(self) -> list[BaseChecker]:
         """Return checkers needed for activated messages and reports."""
@@ -789,8 +737,7 @@ class PyLinter(
 
         initialize() should be called before calling this method
         """
-        with self._astroid_module_checker() as check_astroid_module:
-            self._check_file(self.get_ast, check_astroid_module, file)
+        pass
 
     def _lint_files(
         self,
@@ -872,28 +819,7 @@ class PyLinter(
         :param FileItem file: data about the file
         :raises AstroidError: for any failures stemming from astroid
         """
-        self.set_current_module(file.name, file.filepath)
-        # get the module representation
-        ast_node = get_ast(file.filepath, file.name)
-        if ast_node is None:
-            return
-
-        self._ignore_file = False
-
-        self.file_state = FileState(file.modpath, self.msgs_store, ast_node)
-        # fix the current file (if the source file was not available or
-        # if it's actually a c extension)
-        self.current_file = ast_node.file
-        try:
-            check_astroid_module(ast_node)
-        except Exception as e:  # pragma: no cover
-            raise astroid.AstroidError from e
-        # warn about spurious inline messages handling
-        spurious_messages = self.file_state.iter_spurious_suppression_messages(
-            self.msgs_store
-        )
-        for msgid, line, args in spurious_messages:
-            self.add_message(msgid, line, None, args)
+        pass
 
     def _get_file_descr_from_stdin(self, filepath: str) -> Iterator[FileItem]:
         """Return file description (tuple of module name, file path, base name) from
@@ -1134,16 +1060,7 @@ class PyLinter(
 
     def open(self) -> None:
         """Initialize counters."""
-        MANAGER.always_load_extensions = self.config.unsafe_load_any_extension
-        MANAGER.max_inferable_values = self.config.limit_inference_results
-        MANAGER.extension_package_whitelist.update(self.config.extension_pkg_allow_list)
-        MANAGER.module_denylist.update(self.config.ignored_modules)
-        MANAGER.prefer_stubs = self.config.prefer_stubs
-        if self.config.extension_pkg_whitelist:
-            MANAGER.extension_package_whitelist.update(
-                self.config.extension_pkg_whitelist
-            )
-        self.stats.reset_message_count()
+        pass
 
     def generate_reports(self, verbose: bool = False) -> int | None:
         """Close the whole package /module, it's time to make reports !

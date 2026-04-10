@@ -41,9 +41,7 @@ def _run_pylint_config(argv: Sequence[str] | None = None) -> None:
 
     argv can be a sequence of strings normally supplied as arguments on the command line
     """
-    from pylint.lint.run import _PylintConfigRun
-
-    _PylintConfigRun(argv or sys.argv[1:])
+    pass
 
 
 def run_pyreverse(argv: Sequence[str] | None = None) -> NoReturn:
@@ -51,9 +49,7 @@ def run_pyreverse(argv: Sequence[str] | None = None) -> NoReturn:
 
     argv can be a sequence of strings normally supplied as arguments on the command line
     """
-    from pylint.pyreverse.main import Run as PyreverseRun
-
-    sys.exit(PyreverseRun(argv or sys.argv[1:]).run())
+    pass
 
 
 def run_symilar(argv: Sequence[str] | None = None) -> NoReturn:
@@ -61,9 +57,7 @@ def run_symilar(argv: Sequence[str] | None = None) -> NoReturn:
 
     argv can be a sequence of strings normally supplied as arguments on the command line
     """
-    from pylint.checkers.symilar import Run as SymilarRun
-
-    SymilarRun(argv or sys.argv[1:])
+    pass
 
 
 def modify_sys_path() -> None:
@@ -103,13 +97,7 @@ def _catch_valueerror(unraisable: sys.UnraisableHookArgs) -> None:  # pragma: no
 
     https://github.com/pylint-dev/pylint/issues/9138
     """
-    if (
-        isinstance(unraisable.exc_value, ValueError)
-        and unraisable.exc_value.args[0] == "generator already executing"
-    ):
-        return
-
-    sys.__unraisablehook__(unraisable)
+    pass
 
 
 if (3, 12, 0) <= sys.version_info[:3] < (3, 12, 3) or sys.version_info >= (3, 12, 5):

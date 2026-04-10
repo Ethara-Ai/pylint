@@ -45,15 +45,7 @@ class _ArgumentsProvider:
 
         (section, [list of (optname, optdict, optvalue)])
         """
-        sections: dict[str, list[tuple[str, OptionDict, Any]]] = {}
-        for optname, optdict in self.options:
-            sections.setdefault(optdict.get("group"), []).append(  # type: ignore[arg-type]
-                (optname, optdict, self._option_value(optname))
-            )
-        if None in sections:
-            yield None, sections.pop(None)  # type: ignore[call-overload]
-        for section, options in sorted(sections.items()):
-            yield section.upper(), options
+        pass
 
     def _options_and_values(
         self, options: Options | None = None

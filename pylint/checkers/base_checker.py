@@ -208,10 +208,7 @@ class BaseChecker(_ArgumentsProvider):
 
     @property
     def messages(self) -> list[MessageDefinition]:
-        return [
-            self.create_message_definition_from_tuple(msgid, msg_tuple)
-            for msgid, msg_tuple in sorted(self.msgs.items())
-        ]
+        pass
 
     def open(self) -> None:
         """Called before visiting project (i.e. set of modules)."""
@@ -220,7 +217,7 @@ class BaseChecker(_ArgumentsProvider):
         """Called after visiting project (i.e set of modules)."""
 
     def get_map_data(self) -> Any:
-        return None
+        pass
 
     # pylint: disable-next=unused-argument
     def reduce_map_data(self, linter: PyLinter, data: list[Any]) -> None:

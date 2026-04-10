@@ -37,28 +37,7 @@ class DictInitMutateChecker(BaseChecker):
 
         At this time, detecting nested mutation is not supported.
         """
-        match node:
-            case nodes.Assign(
-                targets=[nodes.AssignName(name=dict_name)],
-                value=nodes.Dict() as dict_node,
-            ):
-                pass
-            case _:
-                return
-
-        match node.next_sibling():
-            case nodes.Assign(
-                targets=[nodes.Subscript(value=nodes.Name(name=name))]
-            ) if (name == dict_name):
-                suggestion = self._build_suggestion(
-                    dict_name, dict_node, node.next_sibling()
-                )
-                self.add_message(
-                    "dict-init-mutate",
-                    node=node,
-                    args=(suggestion,),
-                    confidence=HIGH,
-                )
+        pass
 
     @staticmethod
     def _build_suggestion(
@@ -69,31 +48,7 @@ class DictInitMutateChecker(BaseChecker):
         """Build a suggested dictionary literal from the init and subsequent
         mutations.
         """
-
-        def _items() -> Iterator[str]:
-            # Existing items from the dict literal
-            for key, value in dict_node.items:
-                if key is not None:
-                    yield f"{key.as_string()}: {value.as_string()}"
-
-            # Items from consecutive subscript assignments
-            sibling: nodes.NodeNG | None = first_mutation
-            while sibling is not None:
-                match sibling:
-                    case nodes.Assign(
-                        targets=[
-                            nodes.Subscript(value=nodes.Name(name=name), slice=key_node)
-                        ],
-                        value=val_node,
-                    ) if (
-                        name == dict_name
-                    ):
-                        yield f"{key_node.as_string()}: {val_node.as_string()}"
-                    case _:
-                        break
-                sibling = sibling.next_sibling()
-
-        return f"{dict_name} = {truncated_dict_suggestion(_items())}"
+        pass
 
 
 def register(linter: PyLinter) -> None:

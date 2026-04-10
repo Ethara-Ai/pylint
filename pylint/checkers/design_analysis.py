@@ -183,40 +183,7 @@ STDLIB_CLASSES_IGNORE_ANCESTOR = frozenset(
 
 def _is_exempt_from_public_methods(node: nodes.ClassDef) -> bool:
     """Check if a class is exempt from too-few-public-methods."""
-    # If it's a typing.Namedtuple, typing.TypedDict or an Enum
-    for ancestor in node.ancestors():
-        if is_enum(ancestor):
-            return True
-        if ancestor.qname() in (
-            TYPING_NAMEDTUPLE,
-            TYPING_TYPEDDICT,
-            TYPING_EXTENSIONS_TYPEDDICT,
-        ):
-            return True
-
-    # Or if it's a dataclass
-    if not node.decorators:
-        return False
-
-    root_locals = set(node.root().locals)
-    for decorator in node.decorators.nodes:
-        if isinstance(decorator, nodes.Call):
-            decorator = decorator.func
-        match decorator:
-            case nodes.Name(name=name) | nodes.Attribute(attrname=name):
-                pass
-            case _:
-                continue
-        if name in DATACLASSES_DECORATORS and (
-            root_locals.intersection(DATACLASSES_DECORATORS)
-            or DATACLASS_IMPORT in root_locals
-        ):
-            return True
-        if name in ATTRS_DECORATORS and (
-            root_locals.intersection(ATTRS_DECORATORS) or ATTRS_IMPORT in root_locals
-        ):
-            return True
-    return False
+    pass
 
 
 def _count_boolean_expressions(bool_op: nodes.BoolOp) -> int:
@@ -224,23 +191,11 @@ def _count_boolean_expressions(bool_op: nodes.BoolOp) -> int:
 
     example: a and (b or c or (d and e)) ==> 5 boolean expressions
     """
-    nb_bool_expr = 0
-    for bool_expr in bool_op.get_children():
-        if isinstance(bool_expr, nodes.BoolOp):
-            nb_bool_expr += _count_boolean_expressions(bool_expr)
-        else:
-            nb_bool_expr += 1
-    return nb_bool_expr
+    pass
 
 
 def _count_methods_in_class(node: nodes.ClassDef) -> int:
-    all_methods = sum(1 for method in node.methods() if not method.name.startswith("_"))
-    # Special methods count towards the number of public methods,
-    # but don't count towards there being too many methods.
-    for method in node.mymethods():
-        if SPECIAL_OBJ.search(method.name) and method.name != "__init__":
-            all_methods += 1
-    return all_methods
+    pass
 
 
 def _get_parents_iter(
@@ -261,28 +216,13 @@ def _get_parents_iter(
     And ``ignored_parents`` is ``{"E"}``, then this function will return
     ``{A, B, C, D}`` -- both ``E`` and its ancestors are excluded.
     """
-    parents: set[nodes.ClassDef] = set()
-    to_explore = list(node.ancestors(recurs=False))
-    while to_explore:
-        parent = to_explore.pop()
-        if parent.qname() in ignored_parents:
-            continue
-        if parent not in parents:
-            # This guard might appear to be performing the same function as
-            # adding the resolved parents to a set to eliminate duplicates
-            # (legitimate due to diamond inheritance patterns), but its
-            # additional purpose is to prevent cycles (not normally possible,
-            # but potential due to inference) and thus guarantee termination
-            # of the while-loop
-            yield parent
-            parents.add(parent)
-            to_explore.extend(parent.ancestors(recurs=False))
+    pass
 
 
 def _get_parents(
     node: nodes.ClassDef, ignored_parents: frozenset[str]
 ) -> set[nodes.ClassDef]:
-    return set(_get_parents_iter(node, ignored_parents))
+    pass
 
 
 class MisdesignChecker(BaseChecker):
@@ -432,13 +372,7 @@ class MisdesignChecker(BaseChecker):
 
     def open(self) -> None:
         """Initialize visit variables."""
-        self.linter.stats.reset_node_count()
-        self._returns = []
-        self._branches = defaultdict(int)
-        self._stmts = []
-        self._exclude_too_few_public_methods = (
-            self.linter.config.exclude_too_few_public_methods
-        )
+        pass
 
     def _inc_all_stmts(self, amount: int) -> None:
         for i, _ in enumerate(self._stmts):
@@ -452,79 +386,12 @@ class MisdesignChecker(BaseChecker):
     )
     def visit_classdef(self, node: nodes.ClassDef) -> None:
         """Check size of inheritance hierarchy and number of instance attributes."""
-        parents = _get_parents(
-            node,
-            STDLIB_CLASSES_IGNORE_ANCESTOR.union(self.linter.config.ignored_parents),
-        )
-        nb_parents = len(parents)
-        if nb_parents > self.linter.config.max_parents:
-            self.add_message(
-                "too-many-ancestors",
-                node=node,
-                args=(nb_parents, self.linter.config.max_parents),
-            )
-
-        # Something at inference time is modifying instance_attrs to add
-        # properties from parent classes. Given how much we cache inference
-        # results, mutating instance_attrs can become a real mess. Filter
-        # them out here until the root cause is solved.
-        # https://github.com/pylint-dev/astroid/issues/2273
-        root = node.root()
-        filtered_attrs = [
-            k for (k, v) in node.instance_attrs.items() if v[0].root() is root
-        ]
-        if len(filtered_attrs) > self.linter.config.max_attributes:
-            self.add_message(
-                "too-many-instance-attributes",
-                node=node,
-                args=(len(filtered_attrs), self.linter.config.max_attributes),
-            )
+        pass
 
     @only_required_for_messages("too-few-public-methods", "too-many-public-methods")
     def leave_classdef(self, node: nodes.ClassDef) -> None:
         """Check number of public methods."""
-        my_methods = sum(
-            1 for method in node.mymethods() if not method.name.startswith("_")
-        )
-
-        # Does the class contain less than n public methods ?
-        # This checks only the methods defined in the current class,
-        # since the user might not have control over the classes
-        # from the ancestors. It avoids some false positives
-        # for classes such as unittest.TestCase, which provides
-        # a lot of assert methods. It doesn't make sense to warn
-        # when the user subclasses TestCase to add his own tests.
-        if my_methods > self.linter.config.max_public_methods:
-            self.add_message(
-                "too-many-public-methods",
-                node=node,
-                args=(my_methods, self.linter.config.max_public_methods),
-            )
-
-        # Stop here if the class is excluded via configuration.
-        if node.type == "class" and self._exclude_too_few_public_methods:
-            for ancestor in node.ancestors():
-                if any(
-                    pattern.match(ancestor.qname())
-                    for pattern in self._exclude_too_few_public_methods
-                ):
-                    return
-
-        # Stop here for exception, metaclass, interface classes and other
-        # classes for which we don't need to count the methods.
-        if node.type != "class" or _is_exempt_from_public_methods(node):
-            return
-
-        # Does the class contain more than n public methods ?
-        # This checks all the methods defined by ancestors and
-        # by the current class.
-        all_methods = _count_methods_in_class(node)
-        if all_methods < self.linter.config.min_public_methods:
-            self.add_message(
-                "too-few-public-methods",
-                node=node,
-                args=(all_methods, self.linter.config.min_public_methods),
-            )
+        pass
 
     @only_required_for_messages(
         "too-many-return-statements",
@@ -539,58 +406,7 @@ class MisdesignChecker(BaseChecker):
         """Check function name, docstring, arguments, redefinition,
         variable names, max locals.
         """
-        # init branch and returns counters
-        self._returns.append(0)
-        # check number of arguments
-        pos_args = node.args.posonlyargs + node.args.args
-        if node.type in {"method", "classmethod"}:
-            pos_args = pos_args[1:]
-        args = pos_args + node.args.kwonlyargs
-        ignored_argument_names = self.linter.config.ignored_argument_names
-        ignored_args_num = 0
-        if args:
-            if ignored_argument_names:
-                ignored_pos_args_num = sum(
-                    1 for arg in pos_args if ignored_argument_names.match(arg.name)
-                )
-                ignored_kwonly_args_num = sum(
-                    1
-                    for arg in node.args.kwonlyargs
-                    if ignored_argument_names.match(arg.name)
-                )
-                ignored_args_num = ignored_pos_args_num + ignored_kwonly_args_num
-
-            args_num = len(args) - ignored_args_num
-            if args_num > self.linter.config.max_args:
-                self.add_message(
-                    "too-many-arguments",
-                    node=node,
-                    args=(args_num, self.linter.config.max_args),
-                )
-            pos_args_num = len(pos_args) - ignored_pos_args_num
-            if pos_args_num > self.linter.config.max_positional_arguments:
-                self.add_message(
-                    "too-many-positional-arguments",
-                    node=node,
-                    args=(pos_args_num, self.linter.config.max_positional_arguments),
-                    confidence=HIGH,
-                )
-
-        # check number of local variables
-        locnum = len(node.locals) - ignored_args_num
-
-        # decrement number of local variables if '_' is one of them
-        if "_" in node.locals:
-            locnum -= 1
-
-        if locnum > self.linter.config.max_locals:
-            self.add_message(
-                "too-many-locals",
-                node=node,
-                args=(locnum, self.linter.config.max_locals),
-            )
-        # init new statements counter
-        self._stmts.append(1)
+        pass
 
     visit_asyncfunctiondef = visit_functiondef
 
@@ -605,36 +421,13 @@ class MisdesignChecker(BaseChecker):
         """Most of the work is done here on close:
         checks for max returns, branch, return in __init__.
         """
-        returns = self._returns.pop()
-        if returns > self.linter.config.max_returns:
-            self.add_message(
-                "too-many-return-statements",
-                node=node,
-                args=(returns, self.linter.config.max_returns),
-            )
-        branches = self._branches[node]
-        if branches > self.linter.config.max_branches:
-            self.add_message(
-                "too-many-branches",
-                node=node,
-                args=(branches, self.linter.config.max_branches),
-            )
-        # check number of statements
-        stmts = self._stmts.pop()
-        if stmts > self.linter.config.max_statements:
-            self.add_message(
-                "too-many-statements",
-                node=node,
-                args=(stmts, self.linter.config.max_statements),
-            )
+        pass
 
     leave_asyncfunctiondef = leave_functiondef
 
     def visit_return(self, _: nodes.Return) -> None:
         """Count number of returns."""
-        if not self._returns:
-            return  # return outside function, reported by the base checker
-        self._returns[-1] += 1
+        pass
 
     def visit_default(self, node: nodes.NodeNG) -> None:
         """Default visit method -> increments the statements counter if
@@ -645,59 +438,32 @@ class MisdesignChecker(BaseChecker):
 
     def visit_try(self, node: nodes.Try) -> None:
         """Increments the branches counter."""
-        branches = len(node.handlers)
-        if node.orelse:
-            branches += 1
-        if node.finalbody:
-            branches += 1
-        self._inc_branch(node, branches)
-        self._inc_all_stmts(branches)
+        pass
 
     @only_required_for_messages("too-many-boolean-expressions", "too-many-branches")
     def visit_if(self, node: nodes.If) -> None:
         """Increments the branches counter and checks boolean expressions."""
-        self._check_boolean_expressions(node)
-        branches = 1
-        # don't double count If nodes coming from some 'elif'
-        if node.orelse and not (
-            len(node.orelse) == 1 and isinstance(node.orelse[0], nodes.If)
-        ):
-            branches += 1
-        self._inc_branch(node, branches)
-        self._inc_all_stmts(branches)
+        pass
 
     def _check_boolean_expressions(self, node: nodes.If) -> None:
         """Go through "if" node `node` and count its boolean expressions
         if the 'if' node test is a BoolOp node.
         """
-        condition = node.test
-        if not isinstance(condition, nodes.BoolOp):
-            return
-        nb_bool_expr = _count_boolean_expressions(condition)
-        if nb_bool_expr > self.linter.config.max_bool_expr:
-            self.add_message(
-                "too-many-boolean-expressions",
-                node=condition,
-                args=(nb_bool_expr, self.linter.config.max_bool_expr),
-            )
+        pass
 
     def visit_while(self, node: nodes.While) -> None:
         """Increments the branches counter."""
-        branches = 1
-        if node.orelse:
-            branches += 1
-        self._inc_branch(node, branches)
+        pass
 
     visit_for = visit_while
 
     def visit_match(self, node: nodes.Match) -> None:
         """Increments the branches counter."""
-        self._inc_all_stmts(1)
-        self._inc_branch(node, len(node.cases))
+        pass
 
     def _inc_branch(self, node: nodes.NodeNG, branchesnum: int = 1) -> None:
         """Increments the branches counter."""
-        self._branches[node.scope()] += branchesnum
+        pass
 
 
 def register(linter: PyLinter) -> None:
